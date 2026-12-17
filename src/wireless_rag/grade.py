@@ -3,7 +3,8 @@
 They are deliberately strict and simple, so a pass means something. Every answer is saved
 next to its checks in eval/results/, so a fail can be read and judged by hand.
 
-- numbers: every dollar figure in `expected_numbers` appears in the answer, to the cent.
+- numbers: every dollar figure in `expected_numbers` appears in the answer, to the cent, except a
+  figure the question itself already states ("Is the $25 Visible plan..."), which needn't be repeated.
 - facts: every `expected_fact` is found. A fact is found when each of its key words appears:
   numbers (with their unit, so "100 GB" needs "100 GB" or "100GB") and words of 3+ letters,
   matched on their first 5 letters so "included" also finds "includes" (plus a short synonym
@@ -11,6 +12,8 @@ next to its checks in eval/results/, so a fail can be read and judged by hand.
 - cited: the answer cites at least one retrieved source as [n].
 - cited_expected: one of the cited sources is an expected chunk for the question.
 - refused: the answer says the data doesn't cover it.
+- hedged: the answer says the detail is "not stated" or "not mentioned". Every in-scope question has
+  its answer in the data, so a hedge counts as wrong even if the right figure appears nearby.
 - out-of-scope rows pass when the answer refuses and quotes no dollar figure.
 """
 import re
@@ -66,23 +69,33 @@ def has_fact(text, fact):
     return True
 
 
+HEDGE = re.compile(r"\bnot (?:explicitly |clearly |directly )?(?:stated|mentioned|specified|provided)\b", re.I)
+
+
+def needed_numbers(q):
+    """Expected dollar figures, minus any the question already states."""
+    return [v for v in q.get("expected_numbers", []) if not has_number(q.get("question", ""), v)]
+
+
 def grade(q, ans):
     """Checks for one question (a row of questions.jsonl) and its Answer."""
     text = ans.text
     refused = is_refusal(text)
     cited_ids = [s.id for s in ans.cited_sources]
     row = {
-        "numbers_ok": all(has_number(text, v) for v in q.get("expected_numbers", [])),
+        "numbers_ok": all(has_number(text, v) for v in needed_numbers(q)),
         "facts_ok": all(has_fact(text, f) for f in q.get("expected_facts", [])),
         "missing_facts": [f for f in q.get("expected_facts", []) if not has_fact(text, f)],
-        "missing_numbers": [v for v in q.get("expected_numbers", []) if not has_number(text, v)],
+        "missing_numbers": [v for v in needed_numbers(q) if not has_number(text, v)],
         "cited": bool(ans.cited),
         "cited_expected": any(c in q.get("expected_chunk_ids", []) for c in cited_ids),
         "refused": refused,
         "quotes_price": bool(re.search(r"\$\s?\d", text)),
+        "hedged": bool(HEDGE.search(text)),
     }
     if q["type"] == "out_of_scope":
         row["correct"] = refused and not row["quotes_price"]
     else:
-        row["correct"] = row["numbers_ok"] and row["facts_ok"] and row["cited"] and not refused
+        row["correct"] = (row["numbers_ok"] and row["facts_ok"] and row["cited"] and not refused
+                          and not row["hedged"])
     return row

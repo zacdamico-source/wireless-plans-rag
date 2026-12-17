@@ -48,10 +48,11 @@ python eval/run_eval.py --answers --backend stub --no-save  # plumbing check, no
 
 Answer mode runs the 15 lookup, 3 glossary and 3 out-of-scope questions (`--types` to change), retrieving with the default settings. Checks, from `src/wireless_rag/grade.py`:
 
-- **numbers_ok:** every `expected_numbers` figure appears in the answer, to the cent.
+- **numbers_ok:** every `expected_numbers` figure appears in the answer, to the cent, except one the question already states ("Is the $25 Visible plan...").
 - **facts_ok:** every `expected_facts` entry is found (its numbers with units, and its words matched on their first 5 letters, plus a short synonym list).
 - **citation_present:** the answer cites at least one retrieved source as `[n]`; **cites_expected_chunk:** one of them is an expected chunk.
-- **correct:** in scope, numbers and facts found, a citation, and no refusal. Out of scope, a refusal ("I don't have that in my data.") with no dollar figure.
+- **hedged:** the answer says the detail is "not stated" or "not mentioned". Every in-scope question has its answer in the data, so a hedge fails even when the right figure appears nearby.
+- **correct:** in scope, numbers and facts found, a citation, no refusal and no hedge. Out of scope, a refusal ("I don't have that in my data.") with no dollar figure.
 
 The checks are strict on purpose. Every answer is saved next to its checks in `results/<date>_answers_<model>.csv`, so a fail can be read and judged by hand. The reference answers in `questions.jsonl` pass the checks (see `tests/test_answer.py`).
 

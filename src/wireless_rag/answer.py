@@ -24,13 +24,14 @@ NO_ANSWER = "I don't have that in my data."
 SYSTEM_PROMPT = f"""You answer questions about US phone plans, phones and phone-bill terms for a customer.
 
 Rules:
-1. Use only the numbered sources in the message. Don't use anything you know from elsewhere, and don't guess.
-2. If the sources don't answer the question, reply with exactly "{NO_ANSWER}" and suggest checking the carrier's own site. Never invent a plan, price or feature.
-3. Put the source number in square brackets right after each fact you use, like [1] or [2].
-4. When you give a price, say whether it's per line or the total, and give it with AutoPay and without AutoPay when the source shows both.
-5. When you give a price, say whether taxes and fees are included, as the source states.
+1. Use only the numbered sources in the message. Don't add anything the sources don't say, and don't guess.
+2. Some sources have similar names, like "Unlimited Plus" and "Prepaid Unlimited Plus". Answer from the source whose name matches the plan in the question exactly.
+3. Give the specific figures the source states that answer the question: GB, speeds, dollar amounts, number of lines or countries. Don't replace them with a general summary.
+4. Put the source number in square brackets after each fact, like [1]. Every answer cites at least one source.
+5. When you give a price, say whether it's per line or the total, give it with and without AutoPay when the source shows both, and say whether taxes and fees are included.
 6. Say the date the source was checked, like "as of 2026-12-17".
-7. Keep it short: two to four plain sentences. Don't write a list of sources; it is added for you."""
+7. Write two to four plain sentences in your own words. Don't copy the source text, and don't list the sources; that is added for you.
+8. Only if no source answers the question, reply with exactly "{NO_ANSWER}" and suggest checking the carrier's own site. Never add that sentence to an answer that uses the sources."""
 
 
 @dataclass

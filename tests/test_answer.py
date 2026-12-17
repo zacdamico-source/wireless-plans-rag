@@ -128,6 +128,20 @@ class AnswerTests(unittest.TestCase):
         finally:
             config.OLLAMA_HOST = old
 
+    def test_hedge_and_question_numbers(self):
+        hits = load_hits("plan::tmo_tmix_saver")
+        q = {"type": "lookup", "question": "How many lines can I put on T-Mix Saver?", "expected_numbers": [],
+             "expected_facts": ["2-line maximum"], "expected_chunk_ids": ["plan::tmo_tmix_saver"]}
+        FakeOllama.reply = "[1] The maximum number of lines is not explicitly stated, but a 2-line maximum is shown."
+        self.assertFalse(grade(q, ans_mod.answer(q["question"], hits=hits, backend="ollama", model="m"))["correct"])
+        FakeOllama.reply = "T-Mix Saver allows 2 lines at most [1], as of 2026-12-17."
+        self.assertTrue(grade(q, ans_mod.answer(q["question"], hits=hits, backend="ollama", model="m"))["correct"])
+        q2 = {"type": "lookup", "question": "Is the $25 Visible plan taxes included?", "expected_numbers": [25.0],
+              "expected_facts": [], "expected_chunk_ids": []}
+        FakeOllama.reply = "Yes, taxes and fees are included on Visible [1]."
+        self.assertTrue(grade(q2, ans_mod.answer(q2["question"], hits=load_hits("plan::visible_base"),
+                                                 backend="ollama", model="m"))["numbers_ok"])
+
     def test_checks(self):
         self.assertTrue(has_number("It's $1,199.99 retail", 1199.99))
         self.assertFalse(has_number("$33.33 a month", 33.34))
