@@ -48,3 +48,9 @@ OLLAMA_HOST = os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434")
 OLLAMA_NUM_CTX = 8192  # Ollama's default context is too short for 5 plan chunks plus the rules
 ANSWER_TIMEOUT_S = 300  # a 3B model on a laptop CPU can take a minute on the first call
 HAIKU_MODEL = os.environ.get("WIRELESS_RAG_HAIKU_MODEL", "claude-haiku-5-5")  # optional comparison only
+
+# Price math (milestone 7)
+# The router sends price questions to the price calculator (pricing.py), feature questions to
+# search, and mixed ones to both. Set False (or run with --no-router) for milestone 6's search-only answers.
+USE_ROUTER = os.environ.get("WIRELESS_RAG_ROUTER", "on").lower() not in ("off", "0", "false", "no")
+ROUTER_RULES = "v1"  # keyword rules in router.py; recorded with every eval run

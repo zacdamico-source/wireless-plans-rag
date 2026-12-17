@@ -10,7 +10,6 @@ from dataclasses import dataclass, field
 
 from . import config
 from .embed import embed_queries
-from .store import get_collection
 
 BIG_THREE = ["Verizon", "AT&T", "T-Mobile"]
 PREPAID_TYPES = ["Prepaid", "Prepaid MVNO"]
@@ -202,7 +201,10 @@ def retrieve(question: str, top_k: int = config.TOP_K, use_filters: bool = confi
     side, each with its own filter and without glossary chunks (a side names a plan or a
     phone), and the two ranked lists are interleaved so both sides get places in the top k.
     """
-    collection = collection or get_collection(model_name)
+    if collection is None:
+        from .store import get_collection  # imported here so the rules above work without chromadb
+
+        collection = get_collection(model_name)
     sides = split_comparison(question) if split_comparisons else None
     queries = list(sides) if sides else [question]
     filters = [extract_filters(q) if use_filters else Filters() for q in queries]

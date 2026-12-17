@@ -41,6 +41,7 @@ class Source:
     label: str
     urls: list
     date_checked: str
+    covers: list = field(default_factory=list)  # for the price calculator: the plan chunks it priced
 
     def footer_line(self):
         return f"[{self.n}] {self.label}: {', '.join(self.urls)} (checked {self.date_checked})"
@@ -55,6 +56,8 @@ class Answer:
     backend: str = ""
     model: str = ""
     seconds: float = 0.0
+    route: str = ""  # milestone 7: "price", "search" or "both"; "" when the router is off
+    route_reason: str = ""
 
     @property
     def cited_sources(self):
@@ -92,6 +95,8 @@ def _source_label(hit):
         return f"{m.get('device', '')} at {m.get('carrier', '')}".strip()
     if kind == "glossary":
         return f"Glossary: {m.get('term', hit.id.split('::')[-1])}"
+    if kind == "pricing":
+        return "Price calculator (from the carriers' price tables)"
     return hit.id
 
 
@@ -110,13 +115,20 @@ def number_sources(hits):
     out = []
     for i, h in enumerate(hits, start=1):
         urls, date = _source_pages(h)
-        out.append(Source(i, h.id, _source_label(h), urls, date))
+        out.append(Source(i, h.id, _source_label(h), urls, date, list((h.metadata or {}).get("covers", []))))
     return out
+
+
+CALCULATOR_RULE = ("Source [{n}] is a price calculator that already did the math. Use its dollar figures exactly "
+                   "as written, and don't add, round or recompute them.")
 
 
 def build_messages(question, hits):
     blocks = [f"[{i}] {h.text.strip()}" for i, h in enumerate(hits, start=1)]
     user = "Sources:\n\n" + "\n\n".join(blocks) + f"\n\nQuestion: {question.strip()}"
+    calc = [i for i, h in enumerate(hits, start=1) if h.id.startswith("pricing::")]
+    if calc:  # milestone 7; without the calculator the prompt is exactly milestone 6's
+        user += "\n\n" + CALCULATOR_RULE.format(n=calc[0])
     return [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user}]
 
 
@@ -218,19 +230,41 @@ def default_model(backend):
 # ---------- main entry ----------
 
 def answer(question, hits=None, backend=None, model=None, top_k=config.TOP_K,
-           embedding_model=config.EMBEDDING_MODEL):
-    """Answer one question. Pass `hits` to reuse a retrieval you already ran."""
+           embedding_model=config.EMBEDDING_MODEL, use_router=None, search=None):
+    """Answer one question.
+
+    Pass `hits` to reuse a retrieval you already ran, or `search(question) -> hits` to run it
+    only when the router needs it. With the router on (milestone 7, config.USE_ROUTER), a price
+    question is answered from the price calculator and the plans it priced, and search runs
+    only for questions that need it."""
     backend = backend or config.ANSWER_BACKEND
     model = model or default_model(backend)
-    if hits is None:
+    use_router = config.USE_ROUTER if use_router is None else use_router
+
+    def run_search(q):
+        if hits is not None:
+            return hits
+        if search is not None:
+            return search(q)
         from .retrieve import retrieve
 
-        hits, _ = retrieve(question, top_k=top_k, model_name=embedding_model)
-    sources = number_sources(hits)
-    if not hits:
-        return Answer(question, NO_ANSWER, [], [], backend, model, 0.0)
+        return retrieve(q, top_k=top_k, model_name=embedding_model)[0]
+
+    route_kind = route_reason = ""
+    if use_router:
+        from .router import route, routed_hits
+
+        r = route(question)
+        route_kind, route_reason = r.kind, r.reason
+        used = routed_hits(question, r, run_search, top_k)
+    else:
+        used = run_search(question)
+    sources = number_sources(used)
+    if not used:
+        return Answer(question, NO_ANSWER, [], [], backend, model, 0.0, route_kind, route_reason)
 
     start = time.perf_counter()
-    text = BACKENDS[backend](build_messages(question, hits), model)
+    text = BACKENDS[backend](build_messages(question, used), model)
     seconds = time.perf_counter() - start
-    return Answer(question, text, sources, parse_citations(text, len(sources)), backend, model, seconds)
+    return Answer(question, text, sources, parse_citations(text, len(sources)), backend, model, seconds,
+                  route_kind, route_reason)

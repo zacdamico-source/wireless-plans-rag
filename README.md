@@ -95,6 +95,25 @@ What this shows so far:
 - **Still missing:** "Verizon Prepaid Unlimited vs Unlimited Welcome" (the Welcome side names no carrier, and MiniLM ranks other "unlimited" plans above it), and price questions with no carrier to filter on ("cheapest plan with 50 GB of hotspot"), which pandas will answer in milestone 7.
 - MiniLM reads only the first 256 tokens of a chunk, and half the plan chunks are longer, so features listed after the price table (hotspot, international) are partly invisible to it. bge-small reads 512.
 
+## Price math scores
+
+Milestone 7 answers price questions with code instead of asking the model to do arithmetic. [`pricing.py`](src/wireless_rag/pricing.py) joins `plan_pricing.csv` to `plans.csv` with pandas and works out totals, per-line prices, differences, yearly savings, the cheapest plan and plans under a budget, filtered by lines, AutoPay, carrier, network, prepaid or postpaid, and hotspot. [`router.py`](src/wireless_rag/router.py) sends each question to price math, search or both with keyword rules (router rules v1):
+
+- **Price math:** money-only questions ("how much", "cheapest", "under $40"). The model gets the calculator's figures as source [1], plus the pages of the plans it priced, and is told to use the figures exactly.
+- **Both:** money plus something else ("is the pro worth the extra money?"), or two plans compared. Search runs as usual, with the calculator's figures added as source [1].
+- **Search:** everything else, including phones, glossary terms and plans the data doesn't cover (55+, business).
+
+Scores from `python eval/run_eval.py --pricing` (no model or index needed), saved in [`runs.csv`](eval/results/runs.csv):
+
+| Run (17 Dec 2026) | Price math right | Dollar figures | Right plans | Router |
+|---|---|---|---|---|
+| Price calculator + router v1 | **15/15** | 15/15 | 15/15 | 42/42 |
+| Milestone 5/6 search (best run above) | n/a | n/a | 11/15 | n/a |
+
+"Right" means every expected dollar figure is in the calculator's answer to the cent and it's about the expected plans. The router column checks that every price question uses the calculator and that no lookup, phone, glossary or out-of-scope question is answered from it alone. Search alone found the right plan pages for 11 of the 15 price questions, so a search-only answer could get at most 11 right, and only if the model does the arithmetic correctly.
+
+Caveat: the rules were written while looking at these 15 questions, so 15/15 is a best case. [`tests/test_pricing.py`](tests/test_pricing.py) checks the same rules on new wordings that aren't in the test set. The end-to-end score, with the local model writing the answer, comes from `python eval/run_eval.py --answers --types price_math` against the same command with `--no-router` (milestone 6).
+
 ## Planned architecture
 
 ```
@@ -243,7 +262,7 @@ Per-question answers are in `eval/results/2026-12-17_answers_<model>.csv`.
 - [x] **4. Test questions.** 50 questions in `eval/questions.jsonl` (15 lookup, 15 price math, 8 comparison, 6 device, 3 glossary, 3 out of scope), with expected answers computed from the CSVs by `eval/build_expected.py`. See [`eval/README.md`](eval/README.md).
 - [x] **5. Index and retrieve.** Chunks embedded into Chroma with rule-based metadata filters; first score 72% hit rate @5, now 87% with hybrid search and per-side comparison search. Runs saved in `eval/results/`. See [Retrieval scores](#retrieval-scores).
 - [x] **6. Answer.** Prompt and local Ollama answer model (qwen2.5:7b), with citations and the as-of date: 19/21 correct, lookup 14/15 and terms 3/3. See [Answer scores](#answer-scores).
-- [ ] **7. Price math.** `pricing.py` and the router, scored on price accuracy against milestone 6.
+- [ ] **7. Price math.** `pricing.py` and the router: the calculator gets all 15 price-math questions right (see [Price math scores](#price-math-scores)). The box gets ticked once the end-to-end answer run with the local model beats milestone 6 on price accuracy.
 - [ ] **8. Demo.** Streamlit app with filters and sources, hosted publicly.
 - [ ] **9. Polish and refresh.** Architecture picture, scores table, demo GIF, and one full price refresh logged in the changelog.
 

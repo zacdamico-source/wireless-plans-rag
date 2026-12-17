@@ -10,7 +10,8 @@ next to its checks in eval/results/, so a fail can be read and judged by hand.
   matched on their first 5 letters so "included" also finds "includes" (plus a short synonym
   list, so "2-line maximum" also finds "2 lines at most").
 - cited: the answer cites at least one retrieved source as [n].
-- cited_expected: one of the cited sources is an expected chunk for the question.
+- cited_expected: one of the cited sources is an expected chunk for the question. Citing the price
+  calculator (milestone 7) counts as citing the plans it priced.
 - refused: the answer says the data doesn't cover it.
 - hedged: the answer says the detail is "not stated" or "not mentioned". Every in-scope question has
   its answer in the data, so a hedge counts as wrong even if the right figure appears nearby.
@@ -82,6 +83,7 @@ def grade(q, ans):
     text = ans.text
     refused = is_refusal(text)
     cited_ids = [s.id for s in ans.cited_sources]
+    cited_ids += [c for s in ans.cited_sources for c in getattr(s, "covers", [])]  # the price calculator
     row = {
         "numbers_ok": all(has_number(text, v) for v in needed_numbers(q)),
         "facts_ok": all(has_fact(text, f) for f in q.get("expected_facts", [])),
