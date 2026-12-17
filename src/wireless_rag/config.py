@@ -28,7 +28,12 @@ MINILM = "all-MiniLM-L6-v2"
 # bge v1.5 models retrieve better when the query (not the passage) carries this prefix.
 BGE_QUERY_INSTRUCTION = "Represent this sentence for searching relevant passages: "
 TOP_K = 5
-USE_FILTERS = True  # rule-based metadata filter before vector search
+USE_FILTERS = True  # rule-based metadata filter before search
+# v1: carrier, network, prepaid/postpaid. v2 adds: phone chunks only when a phone is named,
+# and each side of a comparison searched on its own. Recorded with every eval run.
+FILTER_RULES = "v2"
+SEARCH_MODE = "hybrid"  # "vector", "bm25" or "hybrid" (vector + BM25 keywords, rank fusion)
+SPLIT_COMPARISONS = True  # "X vs Y" questions search each side separately
 
 # Answer step (milestone 6)
 ANSWER_MODEL = None  # a local Ollama model, set when the answer step is built

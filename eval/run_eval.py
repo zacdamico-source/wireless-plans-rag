@@ -8,14 +8,13 @@ Metrics (out-of-scope questions are left out of the scores, since no chunk is ri
 Each run writes eval/results/<date>_<run>.csv (one row per question, with the settings)
 and adds or replaces its line in eval/results/runs.csv (one row per run).
 
-    python eval/run_eval.py                              # default model, filters on and off
-    python eval/run_eval.py --model all-MiniLM-L6-v2 --compare
+    python eval/run_eval.py                              # default model: vector and hybrid, filters, comparison split
+    python eval/run_eval.py --model all-MiniLM-L6-v2 --compare   # plus BM25 and plain-splitter baselines
 """
 import argparse
 import csv
 import datetime as dt
 import json
-import math
 import re
 import sys
 from collections import Counter, defaultdict
@@ -26,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 from wireless_rag import config  # noqa: E402
 from wireless_rag.embed import embed_passages, embed_queries  # noqa: E402
-from wireless_rag.retrieve import extract_filters, retrieve  # noqa: E402
+from wireless_rag.retrieve import retrieve  # noqa: E402
 from build_index import build, load_chunks  # noqa: E402
 
 TYPE_ORDER = ["lookup", "price_math", "comparison", "device", "glossary"]
@@ -73,10 +72,11 @@ def summarize(rows):
 
 # ---------- retrievers ----------
 
-def vector_entity(model, use_filters, k, collection):
+def entity_retriever(model, mode, use_filters, split, k, collection):
     def run(question):
-        hits, filters = retrieve(question, top_k=k, use_filters=use_filters, model_name=model, collection=collection)
-        return [h.id for h in hits], filters.describe() if use_filters else "off"
+        hits, plan = retrieve(question, top_k=k, use_filters=use_filters, model_name=model,
+                              collection=collection, mode=mode, split_comparisons=split)
+        return [h.id for h in hits], plan.describe() if (use_filters or split) else "off"
 
     return run
 
@@ -117,38 +117,6 @@ def vector_plain_split(model, k, window_chars=1200):
         return retrieved, "off"
 
     return run, len(windows)
-
-
-def bm25_entity(use_filters, k, collection, k1=1.5, b=0.75):
-    """Keyword baseline (Okapi BM25) over the same entity chunks, with the same filters."""
-    chunks = load_chunks()
-    tok = lambda s: re.findall(r"[a-z0-9&+.]+", s.lower())  # noqa: E731
-    docs = [tok(c["text"]) for c in chunks]
-    avgdl = sum(map(len, docs)) / len(docs)
-    df = Counter(t for d in docs for t in set(d))
-    n = len(docs)
-    idf = {t: math.log(1 + (n - c + 0.5) / (c + 0.5)) for t, c in df.items()}
-    tfs = [Counter(d) for d in docs]
-
-    def run(question):
-        allowed = None
-        desc = "off"
-        if use_filters:
-            filters = extract_filters(question)
-            desc = filters.describe()
-            where = filters.to_where()
-            if where is not None:
-                allowed = set(collection.get(where=where, include=[])["ids"])
-        scores = []
-        for c, tf, d in zip(chunks, tfs, docs):
-            if allowed is not None and c["id"] not in allowed:
-                continue
-            s = sum(idf.get(t, 0) * tf[t] * (k1 + 1) / (tf[t] + k1 * (1 - b + b * len(d) / avgdl)) for t in tok(question))
-            scores.append((s, c["id"]))
-        scores.sort(key=lambda x: -x[0])
-        return [cid for _, cid in scores[:k]], desc
-
-    return run
 
 
 # ---------- runner ----------
@@ -208,23 +176,37 @@ def main():
     k = args.top_k
     collection = build(args.model, quiet=True)  # make sure the index matches the chunks file
 
-    for use_filters in (True, False):
-        name = f"{slug}_entity_filters-{'on' if use_filters else 'off'}"
-        settings = {"retriever": "vector", "embedding_model": args.model, "chunking": "entity", "top_k": k,
-                    "filters": "on" if use_filters else "off"}
-        run_one(name, settings, vector_entity(args.model, use_filters, k, collection), questions, k, args.date)
+    rules = config.FILTER_RULES
+
+    def settings(retriever, model_label, chunking="entity", filters=True, split=False):
+        return {"retriever": retriever, "embedding_model": model_label, "chunking": chunking, "top_k": k,
+                "filters": "on" if filters else "off", "filter_rules": rules if filters else "n/a",
+                "comparison_split": "on" if split else "off"}
+
+    # (run name, retriever mode, filters, comparison split)
+    runs = [
+        (f"{slug}_entity_filters-on_rules-{rules}", "vector", True, False),
+        (f"{slug}_entity_filters-off", "vector", False, False),
+        (f"{slug}_entity_filters-on_rules-{rules}_split", "vector", True, True),
+        (f"hybrid-{slug}_entity_filters-on_rules-{rules}", "hybrid", True, False),
+        (f"hybrid-{slug}_entity_filters-on_rules-{rules}_split", "hybrid", True, True),
+    ]
+    if args.compare:
+        runs += [
+            (f"bm25_entity_filters-on_rules-{rules}", "bm25", True, False),
+            ("bm25_entity_filters-off", "bm25", False, False),
+        ]
+    for name, mode, use_filters, split in runs:
+        label = "none" if mode == "bm25" else args.model
+        retriever_label = {"vector": "vector", "bm25": "bm25", "hybrid": "hybrid (vector + bm25, RRF)"}[mode]
+        run_one(name, settings(retriever_label, label, filters=use_filters, split=split),
+                entity_retriever(args.model, mode, use_filters, split, k, collection), questions, k, args.date)
 
     if args.compare:
         retr, n_windows = vector_plain_split(args.model, k)
-        settings = {"retriever": "vector", "embedding_model": args.model, "chunking": f"plain ~300 tokens ({n_windows} windows)",
-                    "top_k": k, "filters": "off"}
-        run_one(f"{slug}_plain-split_filters-off", settings, retr, questions, k, args.date)
-        for use_filters in (True, False):
-            settings = {"retriever": "bm25", "embedding_model": "none", "chunking": "entity", "top_k": k,
-                        "filters": "on" if use_filters else "off"}
-            run_one(f"bm25_entity_filters-{'on' if use_filters else 'off'}", settings, bm25_entity(use_filters, k, collection),
-                    questions, k, args.date)
-
+        run_one(f"{slug}_plain-split_filters-off",
+                settings("vector", args.model, chunking=f"plain ~300 tokens ({n_windows} windows)", filters=False),
+                retr, questions, k, args.date)
 
 if __name__ == "__main__":
     main()

@@ -2,7 +2,7 @@
 
 A chat assistant that answers plain-English questions about current US phone plans and phones, with the price, the conditions behind it, and the date it was checked. It is built so that it never quotes a number it can't trace back to a carrier's own page.
 
-> **Status:** early. Milestones 1 to 5 are done: dataset, exploration charts, glossary, 50 test questions, and a Chroma search index with a first retrieval score (72% hit rate @5). The answer step, price math and the demo app are next; see [Roadmap](#roadmap).
+> **Status:** early. Milestones 1 to 5 are done: dataset, exploration charts, glossary, 50 test questions, and a Chroma search index with hybrid search (87% retrieval hit rate @5). The answer step, price math and the demo app are next; see [Roadmap](#roadmap).
 
 ## Why this project
 
@@ -69,14 +69,20 @@ From [`notebooks/01_explore.ipynb`](notebooks/01_explore.ipynb), using prices ch
 
 ## Retrieval scores
 
-First scores from [`eval/run_eval.py`](eval/run_eval.py) on the 47 in-scope test questions (the 3 out-of-scope questions have no right chunk, so they're left out). A hit means the expected chunk is in the top 5; comparison and filter questions need **every** expected chunk in the top 5. Every run is saved in [`eval/results/`](eval/results/), with one row per run in [`runs.csv`](eval/results/runs.csv).
+Scores from [`eval/run_eval.py`](eval/run_eval.py) on the 47 in-scope test questions (the 3 out-of-scope questions have no right chunk, so they're left out). A hit means the expected chunk is in the top 5; comparison and filter questions need **every** expected chunk in the top 5. Every run is saved in [`eval/results/`](eval/results/), with one row per run in [`runs.csv`](eval/results/runs.csv).
 
 | Run (17 Dec 2026) | Hit rate @5 | MRR | Lookup | Price math | Comparison | Device | Glossary |
 |---|---|---|---|---|---|---|---|
-| **Vector, entity chunks, filters on** | **72%** | **0.74** | 12/15 | 11/15 | 2/8 | 6/6 | 3/3 |
-| Vector, entity chunks, filters off | 62% | 0.67 | 12/15 | 7/15 | 1/8 | 6/6 | 3/3 |
+| **Hybrid (vector + BM25), filters v2, comparison split** (current default) | **87%** | 0.76 | 14/15 | 11/15 | 7/8 | 6/6 | 3/3 |
+| Vector, filters v2, comparison split | 83% | 0.78 | 13/15 | 11/15 | 6/8 | 6/6 | 3/3 |
+| Hybrid, filters v2, no split | 77% | 0.74 | 14/15 | 11/15 | 2/8 | 6/6 | 3/3 |
+| Vector, filters v2, no split | 74% | 0.75 | 13/15 | 11/15 | 2/8 | 6/6 | 3/3 |
+| First score: vector, filters v1 | 72% | 0.74 | 12/15 | 11/15 | 2/8 | 6/6 | 3/3 |
+| Vector, no filters | 62% | 0.67 | 12/15 | 7/15 | 1/8 | 6/6 | 3/3 |
 | Vector, plain ~300-token splitter | 47% | 0.34 | 11/15 | 7/15 | 0/8 | 1/6 | 3/3 |
-| BM25 keyword, entity chunks, filters on | 72% | 0.53 | 15/15 | 11/15 | 1/8 | 4/6 | 3/3 |
+| BM25 keywords only, filters v2 | 72% | 0.54 | 15/15 | 11/15 | 1/8 | 4/6 | 3/3 |
+
+Filters v1 pull carrier, network and prepaid/postpaid from the question. Filters v2 add one rule: phone chunks are searched only when the question names a phone. The comparison split runs one search per side of "X vs Y", "X or Y" (when both sides name a brand) and "between X and Y", each with its own filter and without glossary chunks, then interleaves the two lists.
 
 Embedding model for these runs: `all-MiniLM-L6-v2` (Chroma's built-in copy). The `bge-small-en-v1.5` run is next.
 
@@ -84,8 +90,9 @@ What this shows so far:
 
 - **Chunking by entity beats a plain text splitter**: 62% vs 47% with no filters, and the right chunk ranks much higher (MRR 0.67 vs 0.34). The splitter cuts phone rows and plans in half, so device questions drop from 6/6 to 1/6.
 - **Metadata filters add 10 points**, almost all on price questions, by keeping AT&T Prepaid out of an AT&T postpaid question.
-- **Comparisons are the weak spot (2/8).** Both plans have to land in the top 5, and the first plan's carrier tends to fill all five places. This is the next thing to fix.
-- **Keyword search gets every lookup right (15/15)** because questions name the plan, while vector search wins on phones. That points to a hybrid of the two.
+- **Comparisons went from 2/8 to 7/8** once each side got its own search. Before that, the first plan's carrier filled all five places.
+- **Keyword search gets every lookup right (15/15)** because questions name the plan, while vector search wins on phones. Fusing the two ranks (reciprocal rank fusion) keeps most of both.
+- **Still missing:** "Verizon Prepaid Unlimited vs Unlimited Welcome" (the Welcome side names no carrier, and MiniLM ranks other "unlimited" plans above it), and price questions with no carrier to filter on ("cheapest plan with 50 GB of hotspot"), which pandas will answer in milestone 7.
 - MiniLM reads only the first 256 tokens of a chunk, and half the plan chunks are longer, so features listed after the price table (hotspot, international) are partly invisible to it. bge-small reads 512.
 
 ## Planned architecture
@@ -131,7 +138,8 @@ wireless-plans-rag/
 │   ├── config.py           # paths, embedding model, top_k
 │   ├── embed.py            # embeds chunks and questions
 │   ├── store.py            # opens the Chroma collection
-│   └── retrieve.py         # rule-based metadata filter + vector search
+│   ├── keyword.py          # BM25 keyword scoring for hybrid search
+│   └── retrieve.py         # rule-based filters, comparison split, vector/BM25/hybrid search
 ├── vector_store/           # gitignored, rebuilt by build_index.py
 ├── docs/images/            # README charts, light and dark versions
 ├── app/                    # Streamlit demo (milestone 8)
@@ -167,7 +175,7 @@ To build the search index and score retrieval (milestone 5):
 ```bash
 pip install sentence-transformers chromadb
 python scripts/build_index.py      # embeds the chunks into vector_store/ (first run downloads bge-small-en-v1.5)
-python eval/run_eval.py --compare  # scores hit rate @5, filters on and off, plus the splitter and BM25 baselines
+python eval/run_eval.py --compare  # scores hit rate @5 for vector and hybrid search, plus the splitter and BM25 baselines
 # add --model all-MiniLM-L6-v2 to use Chroma's built-in MiniLM instead
 ```
 
@@ -178,8 +186,8 @@ To try retrieval on your own question:
 ```python
 import sys; sys.path.insert(0, "src")
 from wireless_rag.retrieve import retrieve
-hits, filters = retrieve("which prepaid plans run on the verizon network?")
-print(filters.describe(), [h.id for h in hits])
+hits, plan = retrieve("verizon unlimited plus vs t-mix more for 3 lines?")
+print(plan.describe(), [h.id for h in hits])
 ```
 
 ## Roadmap
@@ -188,7 +196,7 @@ print(filters.describe(), [h.id for h in hits])
 - [x] **2. Explore.** Notebook charts: price per line by line count, prepaid vs postpaid, hotspot by price.
 - [x] **3. Glossary.** 12 glossary chunks in `data/source/glossary.md` (premium data, deprioritization, AutoPay, BYOD, MVNO, 5G Ultra Wideband, hotspot throttling, Picks, Verizon plan perks, postpaid vs prepaid, taxes and fees, multi-line pricing).
 - [x] **4. Test questions.** 50 questions in `eval/questions.jsonl` (15 lookup, 15 price math, 8 comparison, 6 device, 3 glossary, 3 out of scope), with expected answers computed from the CSVs by `eval/build_expected.py`. See [`eval/README.md`](eval/README.md).
-- [x] **5. Index and retrieve.** Chunks embedded into Chroma with rule-based metadata filters; first score 72% hit rate @5 (MRR 0.74), saved in `eval/results/`. See [Retrieval scores](#retrieval-scores).
+- [x] **5. Index and retrieve.** Chunks embedded into Chroma with rule-based metadata filters; first score 72% hit rate @5, now 87% with hybrid search and per-side comparison search. Runs saved in `eval/results/`. See [Retrieval scores](#retrieval-scores).
 - [ ] **6. Answer.** Prompt and answer model, with citations and the as-of date.
 - [ ] **7. Price math.** `pricing.py` and the router, scored on price accuracy against milestone 6.
 - [ ] **8. Demo.** Streamlit app with filters and sources, hosted publicly.
