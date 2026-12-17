@@ -1,0 +1,219 @@
+"""Answer step (milestone 6): question -> retrieved chunks -> prompt -> local model -> cited, dated answer.
+
+The model only writes prose from the numbered sources it's handed. The code, not the model,
+adds the source list (carrier page and date checked) under the answer, so a citation can never
+point at a page that wasn't retrieved.
+
+Backends (see ANSWER_BACKEND in config.py):
+- "ollama": a free local model through Ollama's HTTP API (default; no API key).
+- "anthropic": Claude Haiku, an optional comparison run. Off by default, never required.
+- "stub": no model. Returns a canned answer, for testing the code path without a model.
+"""
+import json
+import re
+import time
+import urllib.error
+import urllib.request
+from dataclasses import dataclass, field
+from urllib.parse import urlparse
+
+from . import config
+
+NO_ANSWER = "I don't have that in my data."
+
+SYSTEM_PROMPT = f"""You answer questions about US phone plans, phones and phone-bill terms for a customer.
+
+Rules:
+1. Use only the numbered sources in the message. Don't use anything you know from elsewhere, and don't guess.
+2. If the sources don't answer the question, reply with exactly "{NO_ANSWER}" and suggest checking the carrier's own site. Never invent a plan, price or feature.
+3. Put the source number in square brackets right after each fact you use, like [1] or [2].
+4. When you give a price, say whether it's per line or the total, and give it with AutoPay and without AutoPay when the source shows both.
+5. When you give a price, say whether taxes and fees are included, as the source states.
+6. Say the date the source was checked, like "as of 2026-12-17".
+7. Keep it short: two to four plain sentences. Don't write a list of sources; it is added for you."""
+
+
+@dataclass
+class Source:
+    n: int
+    id: str
+    label: str
+    urls: list
+    date_checked: str
+
+    def footer_line(self):
+        return f"[{self.n}] {self.label}: {', '.join(self.urls)} (checked {self.date_checked})"
+
+
+@dataclass
+class Answer:
+    question: str
+    text: str  # what the model wrote
+    sources: list  # every retrieved chunk, numbered as the model saw them
+    cited: list = field(default_factory=list)  # source numbers the model cited, in order
+    backend: str = ""
+    model: str = ""
+    seconds: float = 0.0
+
+    @property
+    def cited_sources(self):
+        by_n = {s.n: s for s in self.sources}
+        return [by_n[n] for n in self.cited]
+
+    @property
+    def as_of(self):
+        dates = sorted({s.date_checked for s in (self.cited_sources or self.sources) if s.date_checked})
+        if not dates:
+            return ""
+        return dates[0] if len(dates) == 1 else f"{dates[0]} to {dates[-1]}"
+
+    def render(self):
+        """The answer as a customer sees it: model text, then the sources and the as-of date."""
+        if is_refusal(self.text) and not self.cited:
+            return self.text
+        lines = [self.text.strip(), ""]
+        if self.cited:
+            lines.append(f"Sources (prices and details as checked {self.as_of}):")
+            lines += [s.footer_line() for s in self.cited_sources]
+        else:
+            lines.append(f"Retrieved, but not cited in the answer (checked {self.as_of}):")
+            lines += [s.footer_line() for s in self.sources]
+        return "\n".join(lines)
+
+
+# ---------- sources and prompt ----------
+
+def _source_label(hit):
+    m, kind = hit.metadata or {}, hit.id.split("::")[0]
+    if kind == "plan":
+        return f"{m.get('carrier', '')} {m.get('plan_name', '')}".strip()
+    if kind == "device":
+        return f"{m.get('device', '')} at {m.get('carrier', '')}".strip()
+    if kind == "glossary":
+        return f"Glossary: {m.get('term', hit.id.split('::')[-1])}"
+    return hit.id
+
+
+def _source_pages(hit):
+    """Carrier page(s) and date from the chunk's own 'Source(s): ... (checked YYYY-MM-DD)' line,
+    falling back to its metadata. Glossary chunks cite several carrier pages."""
+    m = re.search(r"Sources?:\s*(.+?)\s*\(checked (\d{4}-\d{2}-\d{2})\)", hit.text)
+    meta = hit.metadata or {}
+    if m:
+        urls = [u.strip() for u in m.group(1).split(";") if u.strip()]
+        return urls, m.group(2)
+    return [meta.get("source_url", "")], meta.get("date_checked", "")
+
+
+def number_sources(hits):
+    out = []
+    for i, h in enumerate(hits, start=1):
+        urls, date = _source_pages(h)
+        out.append(Source(i, h.id, _source_label(h), urls, date))
+    return out
+
+
+def build_messages(question, hits):
+    blocks = [f"[{i}] {h.text.strip()}" for i, h in enumerate(hits, start=1)]
+    user = "Sources:\n\n" + "\n\n".join(blocks) + f"\n\nQuestion: {question.strip()}"
+    return [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user}]
+
+
+def parse_citations(text, n_sources):
+    """Source numbers cited as [1], [2, 3] or [1][2], kept in first-cited order, valid ones only."""
+    seen = []
+    for group in re.findall(r"\[(\d+(?:\s*,\s*\d+)*)\]", text):
+        for n in (int(x) for x in group.split(",")):
+            if 1 <= n <= n_sources and n not in seen:
+                seen.append(n)
+    return seen
+
+
+REFUSAL = re.compile(r"don'?t have (that|this|it)|do not have (that|this|it)|not in (my|the) (data|sources)"
+                     r"|sources (don'?t|do not) (say|cover|include|mention)", re.I)
+
+
+def is_refusal(text):
+    return bool(REFUSAL.search(text.replace("’", "'")))
+
+
+# ---------- backends ----------
+
+def _ollama_url(path):
+    host = config.OLLAMA_HOST if config.OLLAMA_HOST.startswith("http") else "http://" + config.OLLAMA_HOST
+    return host.rstrip("/") + path
+
+
+def call_ollama(messages, model):
+    url = _ollama_url("/api/chat")
+    payload = {"model": model, "messages": messages, "stream": False,
+               "options": {"temperature": 0, "seed": 0, "num_ctx": config.OLLAMA_NUM_CTX}}
+    req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"),
+                                 headers={"Content-Type": "application/json"})
+    # Ollama runs on this machine, so skip any system HTTP proxy for local addresses.
+    local = urlparse(url).hostname in ("localhost", "127.0.0.1", "::1", "0.0.0.0")
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({})) if local else urllib.request.build_opener()
+    try:
+        with opener.open(req, timeout=config.ANSWER_TIMEOUT_S) as resp:
+            data = json.load(resp)
+    except urllib.error.HTTPError as e:
+        body = e.read().decode("utf-8", "replace")
+        if e.code == 404 and "not found" in body:
+            raise RuntimeError(f"Ollama doesn't have the model {model!r}. Run: ollama pull {model}") from e
+        raise RuntimeError(f"Ollama returned HTTP {e.code}: {body[:300]}") from e
+    except urllib.error.URLError as e:
+        raise RuntimeError(f"Can't reach Ollama at {url} ({e.reason}). Is the Ollama app running? "
+                           "Start it, or run `ollama serve` in another terminal.") from e
+    text = data["message"]["content"]
+    return re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip()  # in case a reasoning model is used
+
+
+def call_anthropic(messages, model):
+    try:
+        from dotenv import load_dotenv
+
+        load_dotenv()
+    except ImportError:
+        pass
+    import anthropic
+
+    client = anthropic.Anthropic()
+    system = messages[0]["content"]
+    resp = client.messages.create(model=model, max_tokens=600, temperature=0, system=system, messages=messages[1:])
+    return "".join(b.text for b in resp.content if b.type == "text").strip()
+
+
+def call_stub(messages, model=None):
+    """No model: quote the first source's first line and cite it. Tests the plumbing, not quality."""
+    first = re.search(r"\[1\] (.+)", messages[1]["content"])
+    if not first:
+        return NO_ANSWER
+    return f"(Stub answer, no model was called.) {first.group(1).strip()[:200]} [1]"
+
+
+BACKENDS = {"ollama": call_ollama, "anthropic": call_anthropic, "stub": call_stub}
+
+
+def default_model(backend):
+    return {"ollama": config.ANSWER_MODEL, "anthropic": config.HAIKU_MODEL, "stub": "stub"}[backend]
+
+
+# ---------- main entry ----------
+
+def answer(question, hits=None, backend=None, model=None, top_k=config.TOP_K,
+           embedding_model=config.EMBEDDING_MODEL):
+    """Answer one question. Pass `hits` to reuse a retrieval you already ran."""
+    backend = backend or config.ANSWER_BACKEND
+    model = model or default_model(backend)
+    if hits is None:
+        from .retrieve import retrieve
+
+        hits, _ = retrieve(question, top_k=top_k, model_name=embedding_model)
+    sources = number_sources(hits)
+    if not hits:
+        return Answer(question, NO_ANSWER, [], [], backend, model, 0.0)
+
+    start = time.perf_counter()
+    text = BACKENDS[backend](build_messages(question, hits), model)
+    seconds = time.perf_counter() - start
+    return Answer(question, text, sources, parse_citations(text, len(sources)), backend, model, seconds)

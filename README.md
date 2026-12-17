@@ -2,7 +2,7 @@
 
 A chat assistant that answers plain-English questions about current US phone plans and phones, with the price, the conditions behind it, and the date it was checked. It is built so that it never quotes a number it can't trace back to a carrier's own page.
 
-> **Status:** early. Milestones 1 to 5 are done: dataset, exploration charts, glossary, 50 test questions, and a Chroma search index with hybrid search (87% retrieval hit rate @5). The answer step, price math and the demo app are next; see [Roadmap](#roadmap).
+> **Status:** early. Milestones 1 to 5 are done: dataset, exploration charts, glossary, 50 test questions, and a Chroma search index with hybrid search (87% retrieval hit rate @5). Milestone 6, the answer step with a free local model through Ollama, is written and tested without a model; its first scored run is next. Price math and the demo app follow; see [Roadmap](#roadmap).
 
 ## Why this project
 
@@ -133,22 +133,26 @@ wireless-plans-rag/
 │   └── CHANGELOG.md        # what changed at each refresh
 ├── scripts/
 │   ├── build_dataset.py    # values + glossary -> CSVs + chunks
-│   └── build_index.py      # chunks -> embeddings -> Chroma (upsert by id, deletes stale ids)
+│   ├── build_index.py      # chunks -> embeddings -> Chroma (upsert by id, deletes stale ids)
+│   └── ask.py              # ask a question from the terminal
 ├── src/wireless_rag/
 │   ├── config.py           # paths, embedding model, top_k
 │   ├── embed.py            # embeds chunks and questions
 │   ├── store.py            # opens the Chroma collection
 │   ├── keyword.py          # BM25 keyword scoring for hybrid search
-│   └── retrieve.py         # rule-based filters, comparison split, vector/BM25/hybrid search
+│   ├── retrieve.py         # rule-based filters, comparison split, vector/BM25/hybrid search
+│   ├── answer.py           # prompt + local Ollama model -> answer with citations and as-of date
+│   └── grade.py            # automatic checks on answers: numbers, facts, citations, refusals
 ├── vector_store/           # gitignored, rebuilt by build_index.py
 ├── docs/images/            # README charts, light and dark versions
 ├── app/                    # Streamlit demo (milestone 8)
 ├── eval/                   # questions.jsonl, build_expected.py, run_eval.py, results/ (one CSV per run)
+├── tests/                  # unit tests for the answer step (no model needed)
 └── notebooks/
     └── 01_explore.ipynb    # exploration charts (milestone 2)
 ```
 
-Planned later: `scripts/diff_prices.py`, `src/wireless_rag/{pricing,router,answer}.py` and `app/streamlit_app.py`.
+Planned later: `scripts/diff_prices.py`, `src/wireless_rag/{pricing,router}.py` and `app/streamlit_app.py`.
 
 ## Quickstart
 
@@ -190,6 +194,29 @@ hits, plan = retrieve("verizon unlimited plus vs t-mix more for 3 lines?")
 print(plan.describe(), [h.id for h in hits])
 ```
 
+### Asking questions (milestone 6)
+
+The answer model is a free local model run by [Ollama](https://ollama.com), so no API key is needed. The default is `llama3.2:3b` (about a 2 GB download; runs on a laptop CPU with 8 GB of RAM). To use another model, pull it and change `ANSWER_MODEL` in `src/wireless_rag/config.py`, or pass `--answer-model`.
+
+```bash
+# 1. Install Ollama from https://ollama.com/download and open it (or run `ollama serve`)
+ollama pull llama3.2:3b
+
+# 2. Ask a question (needs the index from build_index.py)
+python scripts/ask.py "How much hotspot do I get on AT&T Unlimited Premium 2.0?"
+python scripts/ask.py --show-sources "what's an MVNO? is visible one?"
+
+# 3. Score answers on the lookup, glossary and out-of-scope questions
+python eval/run_eval.py --answers
+python -m unittest discover tests   # unit tests, no model needed
+```
+
+How an answer is built: the question goes through the same hybrid search as above, the top 5 chunks are numbered and handed to the model with a short set of rules (use only these sources, cite each fact as [n], give prices with and without AutoPay, say whether taxes and fees are included, name the date checked, and say "I don't have that in my data." when the sources are silent). The code, not the model, then lists each cited source's carrier page and date under the answer, so a citation can only point at a page that was actually retrieved.
+
+Answer checks (`src/wireless_rag/grade.py`): every expected dollar figure appears to the cent, every expected fact is found, at least one source is cited, and out-of-scope questions get a refusal with no price. Each run saves every answer next to its checks in `eval/results/<date>_answers_<model>.csv` and adds a line to `eval/results/answer_runs.csv`.
+
+Claude Haiku is an optional comparison run (`--backend anthropic`, needs `ANTHROPIC_API_KEY` in `.env`); nothing depends on it.
+
 ## Roadmap
 
 - [x] **1. Repo and data.** Dataset in `data/`, build script reruns cleanly, first README.
@@ -197,7 +224,7 @@ print(plan.describe(), [h.id for h in hits])
 - [x] **3. Glossary.** 12 glossary chunks in `data/source/glossary.md` (premium data, deprioritization, AutoPay, BYOD, MVNO, 5G Ultra Wideband, hotspot throttling, Picks, Verizon plan perks, postpaid vs prepaid, taxes and fees, multi-line pricing).
 - [x] **4. Test questions.** 50 questions in `eval/questions.jsonl` (15 lookup, 15 price math, 8 comparison, 6 device, 3 glossary, 3 out of scope), with expected answers computed from the CSVs by `eval/build_expected.py`. See [`eval/README.md`](eval/README.md).
 - [x] **5. Index and retrieve.** Chunks embedded into Chroma with rule-based metadata filters; first score 72% hit rate @5, now 87% with hybrid search and per-side comparison search. Runs saved in `eval/results/`. See [Retrieval scores](#retrieval-scores).
-- [ ] **6. Answer.** Prompt and answer model, with citations and the as-of date.
+- [ ] **6. Answer.** Prompt and local Ollama answer model, with citations and the as-of date. Code and unit tests done; the first scored run on a laptop (lookup and terms questions) is pending, and this box gets ticked once they answer correctly.
 - [ ] **7. Price math.** `pricing.py` and the router, scored on price accuracy against milestone 6.
 - [ ] **8. Demo.** Streamlit app with filters and sources, hosted publicly.
 - [ ] **9. Polish and refresh.** Architecture picture, scores table, demo GIF, and one full price refresh logged in the changelog.

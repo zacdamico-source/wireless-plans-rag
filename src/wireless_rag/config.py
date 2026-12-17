@@ -36,4 +36,14 @@ SEARCH_MODE = "hybrid"  # "vector", "bm25" or "hybrid" (vector + BM25 keywords, 
 SPLIT_COMPARISONS = True  # "X vs Y" questions search each side separately
 
 # Answer step (milestone 6)
-ANSWER_MODEL = None  # a local Ollama model, set when the answer step is built
+# The answer model is a free local model served by Ollama (https://ollama.com). Change this
+# one line, or set WIRELESS_RAG_ANSWER_MODEL, to try another model you've pulled.
+# llama3.2:3b is a ~2 GB download that runs on a laptop CPU with 8 GB of RAM.
+ANSWER_MODEL = os.environ.get("WIRELESS_RAG_ANSWER_MODEL", "llama3.2:3b")
+# "ollama" (default), "anthropic" (optional Claude Haiku comparison run, needs ANTHROPIC_API_KEY)
+# or "stub" (no model; a canned answer for testing the code path).
+ANSWER_BACKEND = os.environ.get("WIRELESS_RAG_BACKEND", "ollama")
+OLLAMA_HOST = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
+OLLAMA_NUM_CTX = 8192  # Ollama's default context is too short for 5 plan chunks plus the rules
+ANSWER_TIMEOUT_S = 300  # a 3B model on a laptop CPU can take a minute on the first call
+HAIKU_MODEL = os.environ.get("WIRELESS_RAG_HAIKU_MODEL", "claude-haiku-5-5")  # optional comparison only

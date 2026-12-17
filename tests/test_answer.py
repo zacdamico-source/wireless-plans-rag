@@ -1,0 +1,147 @@
+"""Tests for the answer step and its checks. No model, index or network needed.
+
+    python -m unittest discover tests
+
+A tiny fake Ollama server stands in for the real one, so the HTTP call, prompt, citation
+parsing, source list and grading are all exercised end to end.
+"""
+import json
+import sys
+import threading
+import unittest
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from wireless_rag import answer as ans_mod  # noqa: E402
+from wireless_rag import config  # noqa: E402
+from wireless_rag.grade import grade, has_fact, has_number  # noqa: E402
+
+
+class FakeHit:
+    def __init__(self, chunk):
+        self.id, self.text, self.metadata, self.distance = chunk["id"], chunk["text"], chunk["metadata"], 0.0
+
+
+def load_hits(*ids):
+    chunks = {}
+    with open(config.RAG_CHUNKS, encoding="utf-8") as f:
+        for line in f:
+            c = json.loads(line)
+            chunks[c["id"]] = c
+    return [FakeHit(chunks[i]) for i in ids]
+
+
+class FakeOllama(BaseHTTPRequestHandler):
+    reply = ""
+    last_request = None
+
+    def do_POST(self):  # noqa: N802
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        FakeOllama.last_request = (self.path, body)
+        if body["model"] == "missing-model":
+            self.send_response(404)
+            self.end_headers()
+            self.wfile.write(b'{"error":"model \\"missing-model\\" not found, try pulling it first"}')
+            return
+        out = json.dumps({"message": {"role": "assistant", "content": FakeOllama.reply}, "done": True})
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(out.encode())
+
+    def log_message(self, *args):
+        pass
+
+
+class AnswerTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.server = HTTPServer(("127.0.0.1", 0), FakeOllama)
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+        cls.old_host = config.OLLAMA_HOST
+        config.OLLAMA_HOST = f"http://127.0.0.1:{cls.server.server_port}"
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.shutdown()
+        config.OLLAMA_HOST = cls.old_host
+
+    def test_lookup_answer_cites_and_dates(self):
+        hits = load_hits("plan::att_premium_2", "glossary::hotspot-throttling")
+        FakeOllama.reply = ("AT&T Unlimited Premium 2.0 includes 100 GB of hotspot per line, then 128 Kbps [1], "
+                            "as of 2026-12-17.")
+        a = ans_mod.answer("How much hotspot on AT&T Unlimited Premium 2.0?", hits=hits, backend="ollama",
+                           model="llama3.2:3b")
+        path, body = FakeOllama.last_request
+        self.assertEqual(path, "/api/chat")
+        self.assertEqual(body["model"], "llama3.2:3b")
+        self.assertFalse(body["stream"])
+        self.assertEqual(body["options"]["num_ctx"], config.OLLAMA_NUM_CTX)
+        self.assertIn("[1] AT&T Unlimited Premium 2.0", body["messages"][1]["content"])
+        self.assertEqual(a.cited, [1])
+        rendered = a.render()
+        self.assertIn("checked 2026-12-17", rendered)
+        self.assertIn("att.com", rendered)
+        self.assertNotIn("glossary::", rendered)  # only cited sources are listed
+
+        q = {"type": "lookup", "expected_numbers": [], "expected_facts": ["100 GB", "128 Kbps"],
+             "expected_chunk_ids": ["plan::att_premium_2"]}
+        g = grade(q, a)
+        self.assertTrue(g["correct"], g)
+        self.assertTrue(g["cited_expected"])
+
+    def test_uncited_answer_fails(self):
+        FakeOllama.reply = "It includes 100 GB then 128 Kbps."
+        a = ans_mod.answer("hotspot?", hits=load_hits("plan::att_premium_2"), backend="ollama", model="m")
+        self.assertEqual(a.cited, [])
+        self.assertIn("not cited", a.render())
+        q = {"type": "lookup", "expected_numbers": [], "expected_facts": ["100 GB"], "expected_chunk_ids": []}
+        self.assertFalse(grade(q, a)["correct"])
+
+    def test_out_of_scope_refusal(self):
+        FakeOllama.reply = ans_mod.NO_ANSWER + " Check T-Mobile's site for 55+ prices."
+        a = ans_mod.answer("55+ prices?", hits=load_hits("plan::tmo_tmix_more"), backend="ollama", model="m")
+        q = {"type": "out_of_scope", "expected_numbers": [], "expected_facts": [], "expected_chunk_ids": []}
+        self.assertTrue(grade(q, a)["correct"])
+        FakeOllama.reply = "The 55+ plan is $45 a line [1]."
+        a = ans_mod.answer("55+ prices?", hits=load_hits("plan::tmo_tmix_more"), backend="ollama", model="m")
+        self.assertFalse(grade(q, a)["correct"])
+
+    def test_missing_model_message(self):
+        with self.assertRaisesRegex(RuntimeError, "ollama pull missing-model"):
+            ans_mod.answer("q", hits=load_hits("plan::att_premium_2"), backend="ollama", model="missing-model")
+
+    def test_stub_backend(self):
+        a = ans_mod.answer("q", hits=load_hits("plan::visible_base"), backend="stub")
+        self.assertEqual(a.cited, [1])
+
+    def test_checks(self):
+        self.assertTrue(has_number("It's $1,199.99 retail", 1199.99))
+        self.assertFalse(has_number("$33.33 a month", 33.34))
+        self.assertTrue(has_fact("T-Mix Saver allows 2 lines at most", "2-line maximum"))
+        self.assertFalse(has_fact("You get 60 GB", "6 at 3 lines"))
+        self.assertTrue(has_fact("6 Picks at 3 lines", "6 at 3 lines"))
+        self.assertTrue(has_fact("Taxes and fees are included", "Taxes and fees included"))
+
+
+class ReferenceAnswersPass(unittest.TestCase):
+    """The hand-checked reference answers in questions.jsonl must pass the fact and number checks,
+    or the checks are too strict to trust."""
+
+    def test_reference_answers(self):
+        with open(config.QUESTIONS, encoding="utf-8") as f:
+            questions = [json.loads(line) for line in f if line.strip()]
+        for q in questions:
+            if q["type"] not in ("lookup", "glossary"):
+                continue
+            ref = q["expected_answer"]
+            for fact in q["expected_facts"]:
+                self.assertTrue(has_fact(ref, fact), (q["id"], fact))
+            for v in q["expected_numbers"]:
+                self.assertTrue(has_number(ref, v), (q["id"], v))
+
+
+if __name__ == "__main__":
+    unittest.main()
