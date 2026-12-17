@@ -16,7 +16,8 @@ A small, clean dataset of current public US phone plans and popular phones, buil
 | `raw/plans.csv` | 39 | One row per plan: features, AutoPay terms, fees, caveats, source |
 | `raw/plan_pricing.csv` | 108 | Long format: one row per plan × line count (1–4, AT&T also 5–6), with and without AutoPay |
 | `raw/devices.csv` | 52 | One row per device × carrier (× storage tier where shown): retail and monthly installment |
-| `processed/rag_chunks.jsonl` | 91 | Ready-to-embed chunks: one per plan (features + all its prices) and one per device row, with metadata |
+| `source/glossary.md` | 12 | Hand-written explanations of wireless terms; the build turns each into a glossary chunk |
+| `processed/rag_chunks.jsonl` | 103 | Ready-to-embed chunks: one per plan (features + all its prices), one per device row and one per glossary term, with metadata |
 | `../scripts/build_dataset.py` | | Regenerates every file above from the values it contains |
 | `CHANGELOG.md` | | What changed at each refresh |
 
@@ -67,6 +68,9 @@ A plan can have more than one row for the same line count (e.g. Verizon list pri
 | `promo_or_note` | Promo credits baked into the monthly figure, page conflicts |
 | `source_url`, `page_snapshot_date`, `date_checked` | Provenance |
 
+### Glossary chunks (`type: "glossary"`)
+Written in `source/glossary.md` (format described at the top of that file). Each chunk's text has the term, other names customers use, which carrier it applies to, the explanation and its sources. Metadata: `term`, `carrier` and `network` (`All` for general terms, or the one carrier for Verizon 5G Ultra Wideband, Verizon plan perks and T-Mobile Picks), `brand_type` (`All`), `source_url` (first source), `date_checked`. The price and tax fields are blank. When filtering by carrier at search time, include `carrier == "All"` too, or general terms like AutoPay will be filtered out. Like the other chunks, `type` sits at the top level of each line, not inside `metadata`.
+
 ## Things to know before you rely on it
 
 - **Prices move weekly.** Treat every number as true on its `page_snapshot_date`. Re-check before showing a customer a price.
@@ -79,7 +83,7 @@ A plan can have more than one row for the same line count (e.g. Verizon list pri
 
 ## Refreshing
 
-1. Re-check each plan's `source_url` and edit the values in `scripts/build_dataset.py`.
+1. Re-check each plan's `source_url` and edit the values in `scripts/build_dataset.py`. Re-read the carrier-specific facts in `source/glossary.md` (AutoPay amounts, fees, hotspot examples, Picks counts, perk prices) against the same pages.
 2. Run `python scripts/build_dataset.py` from the repo root.
 3. Note what changed in `CHANGELOG.md`.
 4. Re-embed by chunk `id` (upsert) and delete ids that no longer exist, so old prices never linger in the index.

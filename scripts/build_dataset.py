@@ -417,6 +417,44 @@ dev("Pixel 11", "Google", "AT&T", "att_pix", 939.99, 26.12, storage="256GB",
 # --------------------------------------------------------------------------
 # Write files
 # --------------------------------------------------------------------------
+# --------------------------------------------------------------------------
+# Glossary: plain-English terms, written in data/source/glossary.md
+# --------------------------------------------------------------------------
+GLOSSARY_SRC = os.path.join(REPO_ROOT, "data", "source", "glossary.md")
+GLOSSARY_KEYS = {"id", "also_called", "carrier", "network", "sources"}
+
+
+def read_glossary(path):
+    """Parse glossary.md: each '## Term' heading, then 'key: value' lines, a blank line, then body text."""
+    with open(path, encoding="utf-8") as fh:
+        text = fh.read()
+    marker = "<!-- entries -->"
+    if marker not in text:
+        raise SystemExit(f"{path}: missing '{marker}' line before the first entry")
+    entries = []
+    for block in text.split(marker, 1)[1].split("\n## ")[1:]:
+        head, _, rest = block.partition("\n")
+        meta_part, _, body = rest.strip("\n").partition("\n\n")
+        entry = {"term": head.strip(), "also_called": "", "carrier": "All", "network": "All", "sources": []}
+        for line in meta_part.splitlines():
+            key, sep, value = line.partition(":")
+            key = key.strip()
+            if not sep or key not in GLOSSARY_KEYS:
+                raise SystemExit(f"{path}: entry '{entry['term']}' has an unexpected line: {line!r}")
+            entry[key] = value.strip()
+        entry["sources"] = [s.strip() for s in entry["sources"].split(" ; ") if s.strip()] if entry["sources"] else []
+        entry["body"] = " ".join(body.split())
+        if not entry.get("id") or not entry["body"]:
+            raise SystemExit(f"{path}: entry '{entry['term']}' needs an id and body text")
+        entries.append(entry)
+    ids = [e["id"] for e in entries]
+    if len(ids) != len(set(ids)):
+        raise SystemExit(f"{path}: duplicate glossary ids")
+    return entries
+
+
+glossary = read_glossary(GLOSSARY_SRC)
+
 os.makedirs(RAW_DIR, exist_ok=True)
 os.makedirs(PROCESSED_DIR, exist_ok=True)
 
@@ -470,4 +508,16 @@ with open(os.path.join(PROCESSED_DIR, "rag_chunks.jsonl"), "w") as f:
         f.write(json.dumps({"id": f"device::{d['carrier']}::{d['device']}::{d['storage']}::{d['installment_months']}", "type": "device",
                             "text": text, "metadata": {k: d[k] for k in ("device", "brand", "storage", "carrier", "retail_price", "source_url", "date_checked")}}) + "\n")
 
-print(len(plans), "plans;", len(pricing), "pricing rows;", len(devices), "device rows")
+    for g in glossary:
+        text = (f"Glossary: {g['term']}.\n"
+                + (f"Also called: {g['also_called']}.\n" if g["also_called"] else "")
+                + (f"Applies to: {g['carrier']}.\n" if g["carrier"] != "All" else "Applies to: all carriers.\n")
+                + f"{g['body']}\n"
+                + f"Sources: {'; '.join(g['sources'])} (checked {CHECKED}).")
+        f.write(json.dumps({"id": f"glossary::{g['id']}", "type": "glossary", "text": text, "metadata": {
+            "term": g["term"], "carrier": g["carrier"], "brand_type": "All", "network": g["network"],
+            "starting_price_1_line_autopay": "", "taxes_fees_included": "",
+            "source_url": g["sources"][0] if g["sources"] else "",
+            "date_checked": CHECKED}}) + "\n")
+
+print(len(plans), "plans;", len(pricing), "pricing rows;", len(devices), "device rows;", len(glossary), "glossary entries")

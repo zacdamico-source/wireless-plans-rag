@@ -2,7 +2,7 @@
 
 A chat assistant that answers plain-English questions about current US phone plans and phones, with the price, the conditions behind it, and the date it was checked. It is built so that it never quotes a number it can't trace back to a carrier's own page.
 
-> **Status:** early. Milestones 1 (repo and dataset) and 2 (exploration charts) are done. Retrieval, the answer step, evaluation and the demo app are planned and not built yet; see [Roadmap](#roadmap).
+> **Status:** early. Milestones 1 (repo and dataset), 2 (exploration charts) and 3 (glossary) are done. Retrieval, the answer step, evaluation and the demo app are planned and not built yet; see [Roadmap](#roadmap).
 
 ## Why this project
 
@@ -33,7 +33,8 @@ All figures were checked against carrier pages on **17 Dec 2026**. Every row kee
 | `data/raw/plans.csv` | 39 | One row per plan: features, AutoPay terms, fees, caveats, source |
 | `data/raw/plan_pricing.csv` | 108 | Price per plan by line count, with and without AutoPay |
 | `data/raw/devices.csv` | 52 | Retail and monthly price per phone per carrier |
-| `data/processed/rag_chunks.jsonl` | 91 | Ready-to-embed text, one chunk per plan and per device row, with metadata |
+| `data/source/glossary.md` | 12 | Plain-English explanations of wireless terms (premium data, deprioritization, BYOD and more) |
+| `data/processed/rag_chunks.jsonl` | 103 | Ready-to-embed text: one chunk per plan, per device row and per glossary term, with metadata |
 
 **Coverage:** Verizon, AT&T and T-Mobile postpaid; Verizon Prepaid, AT&T Prepaid, Visible, Mint Mobile, US Mobile, Cricket Wireless and Metro by T-Mobile. Discount versions (55+, military, student), business plans and tablet/watch/home internet plans are left out.
 
@@ -74,7 +75,7 @@ question ──> router ──┬──> price path:  pandas over plan_pricing.c
                       └──> search path: metadata filter + vector search (top 5) ─┘
 ```
 
-- **Chunk by entity, not by token count.** One chunk per plan and per device row, so a plan's prices never get separated from its features.
+- **Chunk by entity, not by token count.** One chunk per plan, per device row and per glossary term, so a plan's prices never get separated from its features.
 - **Price math goes to pandas, explanations go to retrieval.** The language model only writes the answer from what those two hand it, which is what keeps the numbers right.
 - **Every price answer cites** the carrier page and the date it was checked.
 
@@ -98,11 +99,12 @@ wireless-plans-rag/
 ├── .env.example            # API key placeholder; real .env is gitignored
 ├── data/
 │   ├── raw/                # plans.csv, plan_pricing.csv, devices.csv
+│   ├── source/             # glossary.md (hand-written term explanations)
 │   ├── processed/          # rag_chunks.jsonl
 │   ├── README.md           # data dictionary and caveats
 │   └── CHANGELOG.md        # what changed at each refresh
 ├── scripts/
-│   └── build_dataset.py    # values -> CSVs + chunks
+│   └── build_dataset.py    # values + glossary -> CSVs + chunks
 ├── src/wireless_rag/
 │   └── config.py           # paths now; model names and top_k later
 ├── docs/images/            # README charts, light and dark versions
@@ -122,10 +124,10 @@ Requires Python 3.10 or newer. The dataset build uses only the standard library.
 git clone <this repo>
 cd wireless-plans-rag
 python scripts/build_dataset.py
-# 39 plans; 108 pricing rows; 52 device rows
+# 39 plans; 108 pricing rows; 52 device rows; 12 glossary entries
 ```
 
-This rewrites the files in `data/raw/` and `data/processed/` from the values in the script. Running it twice produces identical files.
+This rewrites the files in `data/raw/` and `data/processed/` from the values in the script and the entries in `data/source/glossary.md`. Running it twice produces identical files.
 
 To rerun the exploration notebook and regenerate the charts in `docs/images/`:
 
@@ -138,7 +140,7 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/01_explore.ipynb
 
 - [x] **1. Repo and data.** Dataset in `data/`, build script reruns cleanly, first README.
 - [x] **2. Explore.** Notebook charts: price per line by line count, prepaid vs postpaid, hotspot by price.
-- [ ] **3. Glossary.** About 10 glossary chunks (premium data, deprioritization, AutoPay, BYOD, MVNO, 5G Ultra Wideband, hotspot throttling, Picks).
+- [x] **3. Glossary.** 12 glossary chunks in `data/source/glossary.md` (premium data, deprioritization, AutoPay, BYOD, MVNO, 5G Ultra Wideband, hotspot throttling, Picks, Verizon plan perks, postpaid vs prepaid, taxes and fees, multi-line pricing).
 - [ ] **4. Test questions.** About 50 questions with expected answers, written before retrieval is built.
 - [ ] **5. Index and retrieve.** Embed chunks into Chroma and score retrieval hit rate @5.
 - [ ] **6. Answer.** Prompt and answer model, with citations and the as-of date.
