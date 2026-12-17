@@ -2,7 +2,7 @@
 
 A chat assistant that answers plain-English questions about current US phone plans and phones, with the price, the conditions behind it, and the date it was checked. It is built so that it never quotes a number it can't trace back to a carrier's own page.
 
-> **Status:** early. Milestones 1 (repo and dataset), 2 (exploration charts) and 3 (glossary) are done. Retrieval, the answer step, evaluation and the demo app are planned and not built yet; see [Roadmap](#roadmap).
+> **Status:** early. Milestones 1 (repo and dataset), 2 (exploration charts), 3 (glossary) and 4 (50 test questions) are done. Retrieval, the answer step, scoring and the demo app are planned and not built yet; see [Roadmap](#roadmap).
 
 ## Why this project
 
@@ -109,12 +109,12 @@ wireless-plans-rag/
 │   └── config.py           # paths now; model names and top_k later
 ├── docs/images/            # README charts, light and dark versions
 ├── app/                    # Streamlit demo (milestone 8)
-├── eval/                   # test questions and scored runs (milestones 4-5)
+├── eval/                   # questions.jsonl, build_expected.py, scored runs (milestones 4-5)
 └── notebooks/
     └── 01_explore.ipynb    # exploration charts (milestone 2)
 ```
 
-Planned later: `scripts/diff_prices.py`, `scripts/build_index.py`, `src/wireless_rag/{retrieve,pricing,router,answer}.py`, `app/streamlit_app.py`, `eval/questions.jsonl` and `eval/run_eval.py`.
+Planned later: `scripts/diff_prices.py`, `scripts/build_index.py`, `src/wireless_rag/{retrieve,pricing,router,answer}.py`, `app/streamlit_app.py` and `eval/run_eval.py`.
 
 ## Quickstart
 
@@ -141,7 +141,7 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/01_explore.ipynb
 - [x] **1. Repo and data.** Dataset in `data/`, build script reruns cleanly, first README.
 - [x] **2. Explore.** Notebook charts: price per line by line count, prepaid vs postpaid, hotspot by price.
 - [x] **3. Glossary.** 12 glossary chunks in `data/source/glossary.md` (premium data, deprioritization, AutoPay, BYOD, MVNO, 5G Ultra Wideband, hotspot throttling, Picks, Verizon plan perks, postpaid vs prepaid, taxes and fees, multi-line pricing).
-- [ ] **4. Test questions.** About 50 questions with expected answers, written before retrieval is built.
+- [x] **4. Test questions.** 50 questions in `eval/questions.jsonl` (15 lookup, 15 price math, 8 comparison, 6 device, 3 glossary, 3 out of scope), with expected answers computed from the CSVs by `eval/build_expected.py`. See [`eval/README.md`](eval/README.md).
 - [ ] **5. Index and retrieve.** Embed chunks into Chroma and score retrieval hit rate @5.
 - [ ] **6. Answer.** Prompt and answer model, with citations and the as-of date.
 - [ ] **7. Price math.** `pricing.py` and the router, scored on price accuracy against milestone 6.
