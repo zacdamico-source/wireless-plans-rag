@@ -157,7 +157,7 @@ Planned later: `scripts/diff_prices.py`, `src/wireless_rag/{pricing,router}.py` 
 
 ## Quickstart
 
-Requires Python 3.10 or newer. The dataset build uses only the standard library. On a Mac, type `python3` wherever this README says `python` (or run the commands inside a virtual environment, where `python` works).
+Requires Python 3.10 to 3.13 (3.12 is safest; the search packages don't support newer versions yet). The dataset build uses only the standard library. On a Mac, type `python3` wherever this README says `python` (or run the commands inside a virtual environment, where `python` works).
 
 ```bash
 git clone <this repo>

@@ -25,6 +25,12 @@ def main():
     if sys.version_info < (3, 10):
         print(FAIL + "Python 3.10 or newer is needed. Install it from python.org and rerun.")
         return 1
+    if sys.version_info >= (3, 14):
+        print(FAIL + f"Python {platform.python_version()} is too new for the search packages (chromadb, torch "
+              "have no builds for it yet, so pip installs an old chromadb that crashes). Use Python 3.12:")
+        print("      brew install python@3.12 && rm -rf .venv && python3.12 -m venv .venv && "
+              "source .venv/bin/activate && pip install -r requirements.txt")
+        return 1
 
     try:
         from wireless_rag import config

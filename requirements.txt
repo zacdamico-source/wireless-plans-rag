@@ -1,11 +1,13 @@
+# Use Python 3.10 to 3.13 (3.12 is safest). On newer Pythons, chromadb, torch and onnxruntime
+# may have no builds yet, and pip quietly falls back to a years-old chromadb that crashes on import.
 # Milestone 1 (scripts/build_dataset.py) uses only the Python standard library.
 # The packages below are for later milestones; install them when you reach those steps.
 
 pandas            # milestone 2 (explore) and 7 (price math)
 matplotlib        # milestone 2 charts
 jupyter           # milestone 2 notebook
-sentence-transformers  # milestone 5 embeddings (BAAI/bge-small-en-v1.5)
-chromadb          # milestone 5 vector store; also provides the all-MiniLM-L6-v2 fallback
+sentence-transformers>=3.0  # milestone 5 embeddings (BAAI/bge-small-en-v1.5)
+chromadb>=0.5    # milestone 5 vector store; also provides the all-MiniLM-L6-v2 fallback
 numpy             # milestone 5 exact similarity scoring (installed with the two above)
 # milestone 6 answer model: install the Ollama app from https://ollama.com (it isn't a pip package;
 # src/wireless_rag/answer.py calls its local HTTP API with the standard library)
