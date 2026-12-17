@@ -43,7 +43,7 @@ ANSWER_MODEL = os.environ.get("WIRELESS_RAG_ANSWER_MODEL", "llama3.2:3b")
 # "ollama" (default), "anthropic" (optional Claude Haiku comparison run, needs ANTHROPIC_API_KEY)
 # or "stub" (no model; a canned answer for testing the code path).
 ANSWER_BACKEND = os.environ.get("WIRELESS_RAG_BACKEND", "ollama")
-OLLAMA_HOST = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
+OLLAMA_HOST = os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434")
 OLLAMA_NUM_CTX = 8192  # Ollama's default context is too short for 5 plan chunks plus the rules
 ANSWER_TIMEOUT_S = 300  # a 3B model on a laptop CPU can take a minute on the first call
 HAIKU_MODEL = os.environ.get("WIRELESS_RAG_HAIKU_MODEL", "claude-haiku-5-5")  # optional comparison only

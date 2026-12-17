@@ -117,6 +117,17 @@ class AnswerTests(unittest.TestCase):
         a = ans_mod.answer("q", hits=load_hits("plan::visible_base"), backend="stub")
         self.assertEqual(a.cited, [1])
 
+    def test_ollama_host_forms(self):
+        old = config.OLLAMA_HOST
+        try:
+            for value, want in [("0.0.0.0", "http://127.0.0.1:11434"), ("localhost:11434", "http://127.0.0.1:11434"),
+                                ("http://127.0.0.1", "http://127.0.0.1:11434"), ("", "http://127.0.0.1:11434"),
+                                ("http://192.168.1.5:11434/", "http://192.168.1.5:11434")]:
+                config.OLLAMA_HOST = value
+                self.assertEqual(ans_mod.ollama_base(), want, value)
+        finally:
+            config.OLLAMA_HOST = old
+
     def test_checks(self):
         self.assertTrue(has_number("It's $1,199.99 retail", 1199.99))
         self.assertFalse(has_number("$33.33 a month", 33.34))

@@ -134,7 +134,8 @@ wireless-plans-rag/
 ├── scripts/
 │   ├── build_dataset.py    # values + glossary -> CSVs + chunks
 │   ├── build_index.py      # chunks -> embeddings -> Chroma (upsert by id, deletes stale ids)
-│   └── ask.py              # ask a question from the terminal
+│   ├── ask.py              # ask a question from the terminal
+│   └── check_ollama.py     # checks the Ollama setup step by step
 ├── src/wireless_rag/
 │   ├── config.py           # paths, embedding model, top_k
 │   ├── embed.py            # embeds chunks and questions
@@ -201,6 +202,7 @@ The answer model is a free local model run by [Ollama](https://ollama.com), so n
 ```bash
 # 1. Install Ollama from https://ollama.com/download and open it (or run `ollama serve`)
 ollama pull llama3.2:3b
+python scripts/check_ollama.py     # checks each step and says what to fix
 
 # 2. Ask a question (needs the index from build_index.py)
 python scripts/ask.py "How much hotspot do I get on AT&T Unlimited Premium 2.0?"

@@ -139,9 +139,24 @@ def is_refusal(text):
 
 # ---------- backends ----------
 
+def ollama_base():
+    """Ollama's address from OLLAMA_HOST, made safe to connect to.
+
+    OLLAMA_HOST is often set to "0.0.0.0" (an address to listen on, which Windows can't
+    connect to) or given without a port, so both are fixed up here."""
+    host = (config.OLLAMA_HOST or "").strip().rstrip("/") or "127.0.0.1:11434"
+    if "://" not in host:
+        host = "http://" + host
+    parts = urlparse(host)
+    name = parts.hostname or "127.0.0.1"
+    if name in ("0.0.0.0", "::", "localhost"):
+        name = "127.0.0.1"  # "localhost" can resolve to IPv6 first, where Ollama may not listen
+    port = parts.port or 11434
+    return f"{parts.scheme}://{name}:{port}"
+
+
 def _ollama_url(path):
-    host = config.OLLAMA_HOST if config.OLLAMA_HOST.startswith("http") else "http://" + config.OLLAMA_HOST
-    return host.rstrip("/") + path
+    return ollama_base() + path
 
 
 def call_ollama(messages, model):
@@ -151,7 +166,7 @@ def call_ollama(messages, model):
     req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"),
                                  headers={"Content-Type": "application/json"})
     # Ollama runs on this machine, so skip any system HTTP proxy for local addresses.
-    local = urlparse(url).hostname in ("localhost", "127.0.0.1", "::1", "0.0.0.0")
+    local = urlparse(url).hostname in ("127.0.0.1", "::1")
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({})) if local else urllib.request.build_opener()
     try:
         with opener.open(req, timeout=config.ANSWER_TIMEOUT_S) as resp:
@@ -163,7 +178,8 @@ def call_ollama(messages, model):
         raise RuntimeError(f"Ollama returned HTTP {e.code}: {body[:300]}") from e
     except urllib.error.URLError as e:
         raise RuntimeError(f"Can't reach Ollama at {url} ({e.reason}). Is the Ollama app running? "
-                           "Start it, or run `ollama serve` in another terminal.") from e
+                           "Start it, or run `ollama serve` in another terminal, then run "
+                           "`python scripts/check_ollama.py`.") from e
     text = data["message"]["content"]
     return re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip()  # in case a reasoning model is used
 
