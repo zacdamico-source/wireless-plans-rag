@@ -86,8 +86,8 @@ question ──> router ──┬──> price path:  pandas over plan_pricing.c
 | Embeddings | `BAAI/bge-small-en-v1.5` via sentence-transformers (free, runs on a laptop CPU) |
 | Vector store | Chroma, persistent local folder, with metadata filters |
 | Price math | pandas |
-| Answer model | Claude Haiku via the Anthropic API, with a local Ollama model as a no-key option |
-| Demo | Streamlit |
+| Answer model | A free local model through Ollama (no API key); Claude Haiku as an optional comparison run |
+| Demo | Streamlit; the hosted demo shows retrieved sources and price tables only, since a local model can't run there |
 | Evaluation | Hand-built scorer: retrieval hit rate @5, price accuracy, answer correctness, refusal rate, citation present |
 
 ## Repo layout
