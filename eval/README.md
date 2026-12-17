@@ -19,6 +19,23 @@ The script stops with an error, and writes nothing, if:
 
 Some feature wording in comparison answers is written by hand around the computed figures, so read the `git diff` of `questions.jsonl` after a refresh.
 
+## Scoring retrieval (milestone 5)
+
+```bash
+python eval/run_eval.py              # default embedding model, metadata filters on and off
+python eval/run_eval.py --compare    # also the plain ~300-token splitter and BM25 keyword baselines
+python eval/run_eval.py --model all-MiniLM-L6-v2 --compare
+```
+
+- **hit@5:** `any` rows need one expected chunk in the top 5; `all` rows need every expected chunk.
+- **recall@5:** share of a row's expected chunks found in the top 5 (partial credit on `all` rows).
+- **MRR@5:** 1 / rank of the first expected chunk, 0 if none is in the top 5.
+- Out-of-scope rows are left out of the scores; their retrieved chunks are still saved for the refusal check in milestone 6.
+- The plain-splitter baseline cuts the joined chunk text into ~1,200-character windows. A window counts as every chunk it touches, taken in rank order until 5 chunk ids are collected.
+- Search is exact cosine over the filtered chunks, so reruns give identical results.
+
+Each run writes `results/<date>_<run>.csv` with one row per question (filters used, retrieved ids, hit, recall, reciprocal rank, missing ids) and adds or replaces its row in `results/runs.csv`.
+
 ## Mix
 
 | Type | Count | What it tests |
