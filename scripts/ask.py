@@ -6,7 +6,7 @@
     python scripts/ask.py --backend anthropic "..."                # optional Claude Haiku comparison
 
 Needs the search index (python scripts/build_index.py) and, for the default backend,
-Ollama running with the answer model pulled (ollama pull llama3.2:3b).
+Ollama running with the answer model pulled (ollama pull qwen2.5:7b).
 """
 import argparse
 import sys

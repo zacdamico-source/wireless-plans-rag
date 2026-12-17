@@ -81,7 +81,7 @@ def main():
         print(FAIL + f"Ollama returned HTTP {e.code}: {body}")
         if "memory" in body.lower():
             print("      Not enough memory for this model. Close other apps, or try a smaller one: "
-                  "ollama pull llama3.2:1b, then set ANSWER_MODEL to it in src/wireless_rag/config.py")
+                  "ollama pull llama3.2:3b, then set ANSWER_MODEL to it in src/wireless_rag/config.py")
         return 1
     except Exception as e:  # noqa: BLE001
         print(FAIL + f"the test call failed after {time.perf_counter() - start:.0f}s ({e}).")

@@ -2,7 +2,7 @@
 
 A chat assistant that answers plain-English questions about current US phone plans and phones, with the price, the conditions behind it, and the date it was checked. It is built so that it never quotes a number it can't trace back to a carrier's own page.
 
-> **Status:** early. Milestones 1 to 5 are done: dataset, exploration charts, glossary, 50 test questions, and a Chroma search index with hybrid search (87% retrieval hit rate @5). Milestone 6, the answer step with a free local model through Ollama, is written and tested without a model; its first scored run is next. Price math and the demo app follow; see [Roadmap](#roadmap).
+> **Status:** early. Milestones 1 to 5 are done: dataset, exploration charts, glossary, 50 test questions, and a Chroma search index with hybrid search (87% retrieval hit rate @5). Milestone 6 is done: a free local model (qwen2.5:7b through Ollama) writes cited, dated answers and gets 19 of 21 lookup, terms and out-of-scope questions right. Price math and the demo app follow; see [Roadmap](#roadmap).
 
 ## Why this project
 
@@ -197,11 +197,11 @@ print(plan.describe(), [h.id for h in hits])
 
 ### Asking questions (milestone 6)
 
-The answer model is a free local model run by [Ollama](https://ollama.com), so no API key is needed. The default is `llama3.2:3b` (about a 2 GB download; runs on a laptop CPU with 8 GB of RAM). To use another model, pull it and change `ANSWER_MODEL` in `src/wireless_rag/config.py`, or pass `--answer-model`.
+The answer model is a free local model run by [Ollama](https://ollama.com), so no API key is needed. The default is `qwen2.5:7b` (about a 4.7 GB download; wants about 16 GB of RAM). On a smaller laptop, `llama3.2:3b` (about 2 GB) scores a little lower; see [Answer scores](#answer-scores). To use another model, pull it and change `ANSWER_MODEL` in `src/wireless_rag/config.py`, or pass `--answer-model`.
 
 ```bash
 # 1. Install Ollama from https://ollama.com/download and open it (or run `ollama serve`)
-ollama pull llama3.2:3b
+ollama pull qwen2.5:7b
 python scripts/check_ollama.py     # checks each step and says what to fix
 
 # 2. Ask a question (needs the index from build_index.py)
@@ -219,6 +219,22 @@ Answer checks (`src/wireless_rag/grade.py`): every expected dollar figure appear
 
 Claude Haiku is an optional comparison run (`--backend anthropic`, needs `ANTHROPIC_API_KEY` in `.env`); nothing depends on it.
 
+### Answer scores
+
+Three local models on the same 21 questions (15 lookup, 3 glossary, 3 out of scope), same retriever (bge-small-en-v1.5, hybrid search, top 5) and prompt, run on a MacBook Pro with 48 GB of RAM on 17 Dec 2026:
+
+| Model | Correct | Lookup | Terms | Out of scope | Cites a source | Seconds per answer |
+|---|---|---|---|---|---|---|
+| **qwen2.5:7b** (default) | **19/21** | 14/15 | 3/3 | 2/3 | 100% | 5.0 |
+| llama3.2:3b | 17/21 | 12/15 | 2/3 | 3/3 | 100% | 2.6 |
+| qwen2.5:14b | 11/21 | 8/15 | 1/3 | 2/3 | 61% | 13.6 |
+
+- **qwen2.5:7b** is the default: it gives the specific figures and cites every answer. Its two misses: on AT&T's debit-card AutoPay discount it gives the $5 but not the $10 for a bank account, and on an AT&T *business* plan question it quotes a consumer plan instead of saying business plans aren't in the data.
+- **llama3.2:3b** is twice as fast and refuses correctly, but it mixes up plans with close names (it gave Verizon Unlimited Plus hotspot rules for Prepaid Unlimited Plus), quotes the wrong T-Mobile fee, and sometimes pastes source text.
+- **qwen2.5:14b** writes correct facts but leaves out the [n] citations on a third of its answers, so those fail the check. Bigger isn't better here without a prompt tuned to it.
+
+Per-question answers are in `eval/results/2026-12-17_answers_<model>.csv`.
+
 ## Roadmap
 
 - [x] **1. Repo and data.** Dataset in `data/`, build script reruns cleanly, first README.
@@ -226,7 +242,7 @@ Claude Haiku is an optional comparison run (`--backend anthropic`, needs `ANTHRO
 - [x] **3. Glossary.** 12 glossary chunks in `data/source/glossary.md` (premium data, deprioritization, AutoPay, BYOD, MVNO, 5G Ultra Wideband, hotspot throttling, Picks, Verizon plan perks, postpaid vs prepaid, taxes and fees, multi-line pricing).
 - [x] **4. Test questions.** 50 questions in `eval/questions.jsonl` (15 lookup, 15 price math, 8 comparison, 6 device, 3 glossary, 3 out of scope), with expected answers computed from the CSVs by `eval/build_expected.py`. See [`eval/README.md`](eval/README.md).
 - [x] **5. Index and retrieve.** Chunks embedded into Chroma with rule-based metadata filters; first score 72% hit rate @5, now 87% with hybrid search and per-side comparison search. Runs saved in `eval/results/`. See [Retrieval scores](#retrieval-scores).
-- [ ] **6. Answer.** Prompt and local Ollama answer model, with citations and the as-of date. Code and unit tests done; the first scored run on a laptop (lookup and terms questions) is pending, and this box gets ticked once they answer correctly.
+- [x] **6. Answer.** Prompt and local Ollama answer model (qwen2.5:7b), with citations and the as-of date: 19/21 correct, lookup 14/15 and terms 3/3. See [Answer scores](#answer-scores).
 - [ ] **7. Price math.** `pricing.py` and the router, scored on price accuracy against milestone 6.
 - [ ] **8. Demo.** Streamlit app with filters and sources, hosted publicly.
 - [ ] **9. Polish and refresh.** Architecture picture, scores table, demo GIF, and one full price refresh logged in the changelog.

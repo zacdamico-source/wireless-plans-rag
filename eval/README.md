@@ -41,7 +41,7 @@ Each run writes `results/<date>_<run>.csv` with one row per question (filters us
 ## Scoring answers (milestone 6)
 
 ```bash
-python eval/run_eval.py --answers                          # local Ollama model (default llama3.2:3b)
+python eval/run_eval.py --answers                          # local Ollama model (default qwen2.5:7b)
 python eval/run_eval.py --answers --answer-model qwen2.5:7b
 python eval/run_eval.py --answers --backend stub --no-save  # plumbing check, no model
 ```

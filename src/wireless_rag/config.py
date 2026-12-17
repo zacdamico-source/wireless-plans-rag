@@ -38,8 +38,9 @@ SPLIT_COMPARISONS = True  # "X vs Y" questions search each side separately
 # Answer step (milestone 6)
 # The answer model is a free local model served by Ollama (https://ollama.com). Change this
 # one line, or set WIRELESS_RAG_ANSWER_MODEL, to try another model you've pulled.
-# llama3.2:3b is a ~2 GB download that runs on a laptop CPU with 8 GB of RAM.
-ANSWER_MODEL = os.environ.get("WIRELESS_RAG_ANSWER_MODEL", "llama3.2:3b")
+# qwen2.5:7b scored best on 17 Dec 2026 (19/21; see README) and is a ~4.7 GB download that
+# wants about 16 GB of RAM. On a smaller laptop use llama3.2:3b (~2 GB, 17/21).
+ANSWER_MODEL = os.environ.get("WIRELESS_RAG_ANSWER_MODEL", "qwen2.5:7b")
 # "ollama" (default), "anthropic" (optional Claude Haiku comparison run, needs ANTHROPIC_API_KEY)
 # or "stub" (no model; a canned answer for testing the code path).
 ANSWER_BACKEND = os.environ.get("WIRELESS_RAG_BACKEND", "ollama")
