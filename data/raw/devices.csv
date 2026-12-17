@@ -1,0 +1,53 @@
+device,brand,storage,carrier,retail_price,monthly_installment,installment_months,apr,price_basis,promo_or_note,source_url,page_snapshot_date,date_checked
+iPhone 18 Pro,Apple,Base (starting),Verizon,1199.99,33.33,36,0%,as_shown,,https://www.verizon.com/smartphones/,2026-12-16,2026-12-17
+iPhone 18 Pro Max,Apple,Base (starting),Verizon,1299.99,36.11,36,0%,as_shown,,https://www.verizon.com/smartphones/,2026-12-16,2026-12-17
+iPhone Air,Apple,Base (starting),Verizon,1099.99,30.55,36,0%,as_shown,Apple listing page,https://www.verizon.com/smartphones/apple/?sku=sku3180117,Not given,2026-12-17
+iPhone 17,Apple,Base (starting),Verizon,929.99,25.83,36,0%,as_shown,Apple listing page,https://www.verizon.com/smartphones/apple/?sku=sku3180117,Not given,2026-12-17
+iPhone 17e,Apple,Base (starting),Verizon,699.99,19.44,36,0%,as_shown,,https://www.verizon.com/smartphones/,2026-12-16,2026-12-17
+iPhone Duo,Apple,Base (starting),Verizon,1999.99,55.55,36,0%,as_shown,,https://www.verizon.com/smartphones/,2026-12-16,2026-12-17
+Pixel 11,Google,Base (starting),Verizon,899.99,24.99,36,0%,as_shown,,https://www.verizon.com/smartphones/,2026-12-16,2026-12-17
+Pixel 11 Pro,Google,Base (starting),Verizon,1099.99,13.33,36,0%,as_shown,Promo monthly; was $30.55,https://www.verizon.com/smartphones/,2026-12-16,2026-12-17
+Pixel 11 Pro XL,Google,Base (starting),Verizon,1299.99,19.99,36,0%,as_shown,Promo monthly; was $36.11,https://www.verizon.com/smartphones/,2026-12-16,2026-12-17
+Pixel 11 Pro Fold,Google,Base (starting),Verizon,1899.99,52.77,36,0%,as_shown,,https://www.verizon.com/smartphones/,2026-12-16,2026-12-17
+Galaxy S26,Samsung,Base (starting),Verizon,999.99,22.66,36,0%,as_shown,Promo monthly; was $27.77,https://www.verizon.com/smartphones/,2026-12-16,2026-12-17
+Galaxy S26+,Samsung,Base (starting),Verizon,1199.99,26.66,36,0%,as_shown,Promo monthly; was $33.33,https://www.verizon.com/smartphones/,2026-12-16,2026-12-17
+Galaxy S26 Ultra,Samsung,Base (starting),Verizon,1399.99,30.66,36,0%,as_shown,Promo monthly; was $38.88,https://www.verizon.com/smartphones/,2026-12-16,2026-12-17
+Galaxy S26 FE,Samsung,Base (starting),Verizon,699.99,13.33,36,0%,as_shown,Promo monthly; was $19.44,https://www.verizon.com/smartphones/,2026-12-16,2026-12-17
+Galaxy Z Fold8,Samsung,Base (starting),Verizon,1899.99,39.99,36,0%,as_shown,Promo monthly; was $52.77,https://www.verizon.com/smartphones/,2026-12-16,2026-12-17
+Galaxy Z Fold8 Ultra,Samsung,Base (starting),Verizon,2099.99,46.66,36,0%,as_shown,,https://www.verizon.com/smartphones/,2026-12-16,2026-12-17
+iPhone 18 Pro,Apple,Base (starting),Verizon,1199.99,49.99,24,0%,as_shown,"Product page also lists 12 mo $99.99, 48 mo $24.99; storage tier not stated",https://www.verizon.com/smartphones/apple-iphone-18-pro/,2026-12-16,2026-12-17
+iPhone 18 Pro,Apple,Base (starting),T-Mobile,1199.99,33.34,36,0%,as_shown,$35 device connection charge at sale,https://www.t-mobile.com/cell-phones/network/5g,2026-12-16,2026-12-17
+iPhone 18 Pro Max,Apple,Base (starting),T-Mobile,1299.99,36.12,36,0%,as_shown,$35 device connection charge at sale,https://www.t-mobile.com/cell-phones/network/5g,2026-12-16,2026-12-17
+iPhone 17,Apple,Base (starting),T-Mobile,929.99,25.84,36,0%,as_shown,$35 device connection charge at sale,https://www.t-mobile.com/cell-phones/network/5g,2026-12-16,2026-12-17
+iPhone Air,Apple,Base (starting),T-Mobile,1299.99,30.56,36,0%,as_shown,"Listed at $1,099.99 with limited-time $200 off; monthly matches $1,099.99",https://www.t-mobile.com/cell-phones/network/5g,2026-12-16,2026-12-17
+Pixel 11,Google,Base (starting),T-Mobile,899.99,25.00,36,0%,as_shown,$35 device connection charge at sale,https://www.t-mobile.com/cell-phones/network/5g,2026-12-16,2026-12-17
+Pixel 11 Pro,Google,Base (starting),T-Mobile,1099.99,30.56,36,0%,as_shown,$35 device connection charge at sale,https://www.t-mobile.com/cell-phones/network/5g,2026-12-16,2026-12-17
+Pixel 11 Pro XL,Google,Base (starting),T-Mobile,1299.99,36.12,36,0%,as_shown,$35 device connection charge at sale,https://www.t-mobile.com/cell-phones/network/5g,2026-12-16,2026-12-17
+Galaxy S26,Samsung,Base (starting),T-Mobile,999.99,27.78,36,0%,as_shown,$35 device connection charge at sale,https://www.t-mobile.com/cell-phones/network/5g,2026-12-16,2026-12-17
+Galaxy S26+,Samsung,Base (starting),T-Mobile,1199.99,33.34,36,0%,as_shown,$35 device connection charge at sale,https://www.t-mobile.com/cell-phones/network/5g,2026-12-16,2026-12-17
+Galaxy S26 Ultra,Samsung,Base (starting),T-Mobile,1399.99,38.89,36,0%,as_shown,$35 device connection charge at sale,https://www.t-mobile.com/cell-phones/network/5g,2026-12-16,2026-12-17
+Galaxy Z Fold8,Samsung,Base (starting),T-Mobile,1899.99,52.78,36,0%,as_shown,$35 device connection charge at sale,https://www.t-mobile.com/cell-phones/network/5g,2026-12-16,2026-12-17
+Galaxy Z Fold8 Ultra,Samsung,Base (starting),T-Mobile,2099.99,58.34,36,0%,as_shown,$35 device connection charge at sale,https://www.t-mobile.com/cell-phones/network/5g,2026-12-16,2026-12-17
+Galaxy Z Flip8,Samsung,Base (starting),T-Mobile,1199.99,33.34,36,0%,as_shown,$35 device connection charge at sale,https://www.t-mobile.com/cell-phones/network/5g,2026-12-16,2026-12-17
+iPhone 18 Pro Max,Apple,256GB,T-Mobile,1299.99,36.12,36,0%,as_shown,Product page; promo 'one On Us with 5 Picks',https://www.t-mobile.com/cell-phone/apple-iphone-18-pro-max?sku=195951409160,2026-11-28,2026-12-17
+iPhone 18 Pro Max,Apple,512GB,T-Mobile,1499.99,41.67,36,0%,as_shown,Product page; promo 'one On Us with 5 Picks',https://www.t-mobile.com/cell-phone/apple-iphone-18-pro-max?sku=195951409160,2026-11-28,2026-12-17
+iPhone 18 Pro Max,Apple,1TB,T-Mobile,1899.99,52.78,36,0%,as_shown,Product page; promo 'one On Us with 5 Picks',https://www.t-mobile.com/cell-phone/apple-iphone-18-pro-max?sku=195951409160,2026-11-28,2026-12-17
+iPhone 18 Pro Max,Apple,2TB,T-Mobile,2499.99,69.45,36,0%,as_shown,Product page; promo 'one On Us with 5 Picks',https://www.t-mobile.com/cell-phone/apple-iphone-18-pro-max?sku=195951409160,2026-11-28,2026-12-17
+iPhone 18 Pro Max,Apple,Base (starting),AT&T,1300.32,36.12,36,0%,monthly_as_shown; retail_derived,Retail not shown on listing; retail = monthly x 36 (approximate),https://www.att.com/buy/phones/,2026-10-26,2026-12-17
+iPhone 17,Apple,Base (starting),AT&T,930.24,25.84,36,0%,monthly_as_shown; retail_derived,Retail not shown on listing; retail = monthly x 36 (approximate),https://www.att.com/buy/phones/,2026-10-26,2026-12-17
+iPhone Air,Apple,Base (starting),AT&T,1100.16,30.56,36,0%,monthly_as_shown; retail_derived,Retail not shown on listing; retail = monthly x 36 (approximate),https://www.att.com/buy/phones/,2026-10-26,2026-12-17
+Pixel 11 Pro,Google,Base (starting),AT&T,1150.20,31.95,36,0%,monthly_as_shown; retail_derived,Retail not shown on listing; retail = monthly x 36 (approximate),https://www.att.com/buy/phones/,2026-10-26,2026-12-17
+Pixel 11 Pro XL,Google,Base (starting),AT&T,1350.00,37.50,36,0%,monthly_as_shown; retail_derived,Retail not shown on listing; retail = monthly x 36 (approximate),https://www.att.com/buy/phones/,2026-10-26,2026-12-17
+Galaxy S26,Samsung,Base (starting),AT&T,1000.08,27.78,36,0%,monthly_as_shown; retail_derived,Retail not shown on listing; retail = monthly x 36 (approximate),https://www.att.com/buy/phones/,2026-10-26,2026-12-17
+Galaxy S26+,Samsung,Base (starting),AT&T,1200.24,33.34,36,0%,monthly_as_shown; retail_derived,Retail not shown on listing; retail = monthly x 36 (approximate),https://www.att.com/buy/phones/,2026-10-26,2026-12-17
+Galaxy Z Fold8,Samsung,Base (starting),AT&T,1900.08,52.78,36,0%,monthly_as_shown; retail_derived,Retail not shown on listing; retail = monthly x 36 (approximate),https://www.att.com/buy/phones/,2026-10-26,2026-12-17
+Galaxy Z Fold8 Ultra,Samsung,Base (starting),AT&T,2100.24,58.34,36,0%,monthly_as_shown; retail_derived,Retail not shown on listing; retail = monthly x 36 (approximate),https://www.att.com/buy/phones/,2026-10-26,2026-12-17
+Galaxy Z Flip8,Samsung,Base (starting),AT&T,1200.24,33.34,36,0%,monthly_as_shown; retail_derived,Retail not shown on listing; retail = monthly x 36 (approximate),https://www.att.com/buy/phones/,2026-10-26,2026-12-17
+iPhone 18 Pro,Apple,256GB,AT&T,1199.99,33.34,36,0%,as_shown,Retail per page FAQ; larger tiers' monthly shown only after promo credits,https://www.att.com/buy/phones/apple-iphone-18-pro.html,Not given,2026-12-17
+iPhone 18 Pro,Apple,512GB,AT&T,1399.00,,36,0%,as_shown,Retail per page FAQ; larger tiers' monthly shown only after promo credits,https://www.att.com/buy/phones/apple-iphone-18-pro.html,Not given,2026-12-17
+iPhone 18 Pro,Apple,1TB,AT&T,1799.00,,36,0%,as_shown,Retail per page FAQ; larger tiers' monthly shown only after promo credits,https://www.att.com/buy/phones/apple-iphone-18-pro.html,Not given,2026-12-17
+iPhone 18 Pro,Apple,2TB,AT&T,2399.00,,36,0%,as_shown,Retail per page FAQ; larger tiers' monthly shown only after promo credits,https://www.att.com/buy/phones/apple-iphone-18-pro.html,Not given,2026-12-17
+Galaxy S26 Ultra,Samsung,256GB,AT&T,1399.99,38.89,36,0%,as_shown,"Page shows $1,399.99 for selected configuration; an AT&T Q&A cites $1,299.99",https://www.att.com/buy/phones/samsung-galaxy-s26-ultra.html,Not given,2026-12-17
+Galaxy S26 Ultra,Samsung,512GB,AT&T,1600.20,44.45,36,0%,monthly_as_shown; retail_derived,"Page shows $1,399.99 for selected configuration; an AT&T Q&A cites $1,299.99",https://www.att.com/buy/phones/samsung-galaxy-s26-ultra.html,Not given,2026-12-17
+Galaxy S26 Ultra,Samsung,1TB,AT&T,2000.16,55.56,36,0%,monthly_as_shown; retail_derived,"Page shows $1,399.99 for selected configuration; an AT&T Q&A cites $1,299.99",https://www.att.com/buy/phones/samsung-galaxy-s26-ultra.html,Not given,2026-12-17
+Pixel 11,Google,256GB,AT&T,939.99,26.12,36,0%,as_shown,'Retail price starting at $939.99'; differs from Verizon/T-Mobile $899.99,https://www.att.com/device-compare/google-pixel-11-vs-apple-iphone-18-pro/,2026-10-15,2026-12-17

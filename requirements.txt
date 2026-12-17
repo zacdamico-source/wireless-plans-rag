@@ -1,0 +1,11 @@
+# Milestone 1 (scripts/build_dataset.py) uses only the Python standard library.
+# The packages below are for later milestones; install them when you reach those steps.
+
+pandas            # milestone 2 (explore) and 7 (price math)
+matplotlib        # milestone 2 charts
+jupyter           # milestone 2 notebook
+sentence-transformers  # milestone 5 embeddings (BAAI/bge-small-en-v1.5)
+chromadb          # milestone 5 vector store
+anthropic         # milestone 6 answer model
+python-dotenv     # loads .env for the API key
+streamlit         # milestone 8 demo

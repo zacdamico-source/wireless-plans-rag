@@ -1,0 +1,109 @@
+plan_id,carrier,plan_name,lines,price_per_line_autopay,total_monthly_autopay,price_per_line_no_autopay,total_monthly_no_autopay,price_basis,pricing_note
+vz_myplan_ultimate,Verizon,Unlimited Ultimate,1,95.00,95.00,105.00,105.00,as_shown,List price per line before account credit
+vz_myplan_ultimate,Verizon,Unlimited Ultimate,2,85.00,170.00,95.00,190.00,as_shown,List price per line before account credit
+vz_myplan_ultimate,Verizon,Unlimited Ultimate,3,70.00,210.00,80.00,240.00,as_shown,List price per line before account credit
+vz_myplan_ultimate,Verizon,Unlimited Ultimate,3,66.67,200.00,,,derived,After $10/mo account credit (my calculation from page figures)
+vz_myplan_ultimate,Verizon,Unlimited Ultimate,4,60.00,240.00,70.00,280.00,as_shown,List price per line before account credit
+vz_myplan_ultimate,Verizon,Unlimited Ultimate,4,55.00,220.00,,,derived,After $20/mo account credit (my calculation from page figures)
+vz_myplan_plus,Verizon,Unlimited Plus,1,80.00,80.00,90.00,90.00,as_shown,List price per line before account credit
+vz_myplan_plus,Verizon,Unlimited Plus,2,70.00,140.00,80.00,160.00,as_shown,List price per line before account credit
+vz_myplan_plus,Verizon,Unlimited Plus,3,55.00,165.00,65.00,195.00,as_shown,List price per line before account credit
+vz_myplan_plus,Verizon,Unlimited Plus,3,51.67,155.00,,,derived,After $10/mo account credit (my calculation from page figures)
+vz_myplan_plus,Verizon,Unlimited Plus,4,45.00,180.00,55.00,220.00,as_shown,List price per line before account credit
+vz_myplan_plus,Verizon,Unlimited Plus,4,40.00,160.00,,,derived,After $20/mo account credit (my calculation from page figures)
+vz_myplan_welcome,Verizon,Unlimited Welcome,1,65.00,65.00,75.00,75.00,as_shown,List price per line before account credit
+vz_myplan_welcome,Verizon,Unlimited Welcome,2,55.00,110.00,65.00,130.00,as_shown,List price per line before account credit
+vz_myplan_welcome,Verizon,Unlimited Welcome,3,40.00,120.00,50.00,150.00,as_shown,List price per line before account credit
+vz_myplan_welcome,Verizon,Unlimited Welcome,3,36.67,110.00,,,derived,After $10/mo account credit (my calculation from page figures)
+vz_myplan_welcome,Verizon,Unlimited Welcome,4,30.00,120.00,40.00,160.00,as_shown,List price per line before account credit
+vz_myplan_welcome,Verizon,Unlimited Welcome,4,25.00,100.00,,,derived,After $20/mo account credit (my calculation from page figures)
+vz_simplicity,Verizon,Simplicity Plan,1,45.00,45.00,55.00,55.00,as_shown,Flat price per line (FAQ)
+vz_simplicity,Verizon,Simplicity Plan,2,45.00,90.00,55.00,110.00,as_shown,Flat price per line (FAQ)
+vz_simplicity,Verizon,Simplicity Plan,3,45.00,135.00,55.00,165.00,as_shown,Flat price per line (FAQ)
+vz_simplicity,Verizon,Simplicity Plan,4,45.00,180.00,55.00,220.00,as_shown,Flat price per line (FAQ)
+vz_simplicity,Verizon,Simplicity Plan,1,30.00,30.00,,,as_shown_promo,With $15/mo switch discount (plan page)
+vz_simplicity,Verizon,Simplicity Plan,4,25.00,100.00,,,as_shown_promo,Headline '4 lines for $100' with switch discount (plan page); not reconciled with FAQ
+vz_prepaid_15gb,Verizon Prepaid,Prepaid 15 GB,1,35.00,35.00,,,as_shown,With AutoPay
+vz_prepaid_15gb,Verizon Prepaid,Prepaid 15 GB,2,32.50,65.00,,,derived,First line + $30 add-a-line (my calculation)
+vz_prepaid_unl_value,Verizon Prepaid,Prepaid Unlimited Value,1,45.00,45.00,,,as_shown,With AutoPay
+vz_prepaid_unl_value,Verizon Prepaid,Prepaid Unlimited Value,2,37.50,75.00,,,derived,First line + $30 add-a-line (my calculation)
+vz_prepaid_unl,Verizon Prepaid,Prepaid Unlimited,1,50.00,50.00,,,as_shown,With AutoPay
+vz_prepaid_unl,Verizon Prepaid,Prepaid Unlimited,2,40.00,80.00,,,derived,First line + $30 add-a-line (my calculation)
+vz_prepaid_unl_plus,Verizon Prepaid,Prepaid Unlimited Plus,1,60.00,60.00,,,as_shown,With AutoPay
+vz_prepaid_unl_plus,Verizon Prepaid,Prepaid Unlimited Plus,2,45.00,90.00,,,derived,First line + $30 add-a-line (my calculation)
+tmo_tmix_loaded,T-Mobile,T-Mix Loaded,1,95.00,95.00,105.00,105.00,no_autopay_as_shown; autopay_derived,
+tmo_tmix_loaded,T-Mobile,T-Mix Loaded,2,80.00,160.00,90.00,180.00,no_autopay_as_shown; autopay_derived,
+tmo_tmix_loaded,T-Mobile,T-Mix Loaded,3,66.67,200.00,76.67,230.00,no_autopay_as_shown; autopay_derived,3-line AutoPay total shown on page
+tmo_tmix_loaded,T-Mobile,T-Mix Loaded,4,60.00,240.00,70.00,280.00,no_autopay_as_shown; autopay_derived,
+tmo_tmix_more,T-Mobile,T-Mix More,1,75.00,75.00,85.00,85.00,no_autopay_as_shown; autopay_derived,
+tmo_tmix_more,T-Mobile,T-Mix More,2,65.00,130.00,75.00,150.00,no_autopay_as_shown; autopay_derived,
+tmo_tmix_more,T-Mobile,T-Mix More,3,51.67,155.00,61.67,185.00,no_autopay_as_shown; autopay_derived,3-line AutoPay total shown on page
+tmo_tmix_more,T-Mobile,T-Mix More,4,45.00,180.00,55.00,220.00,no_autopay_as_shown; autopay_derived,
+tmo_tmix_standard,T-Mobile,T-Mix Standard,1,55.00,55.00,65.00,65.00,no_autopay_as_shown; autopay_derived,
+tmo_tmix_standard,T-Mobile,T-Mix Standard,2,42.50,85.00,52.50,105.00,no_autopay_as_shown; autopay_derived,
+tmo_tmix_standard,T-Mobile,T-Mix Standard,3,33.33,100.00,43.33,130.00,no_autopay_as_shown; autopay_derived,3-line AutoPay total shown on page
+tmo_tmix_standard,T-Mobile,T-Mix Standard,4,28.75,115.00,38.75,155.00,no_autopay_as_shown; autopay_derived,
+tmo_tmix_saver,T-Mobile,T-Mix Saver,1,45.00,45.00,55.00,55.00,no_autopay_as_shown; autopay_derived,
+tmo_tmix_saver,T-Mobile,T-Mix Saver,2,40.00,80.00,50.00,100.00,no_autopay_as_shown; autopay_derived,
+att_elite_2,AT&T,Unlimited Elite 2.0,1,110.00,110.00,120.00,120.00,autopay_as_shown; no_autopay_derived,After AutoPay/paperless and $5 BYOD credit
+att_elite_2,AT&T,Unlimited Elite 2.0,2,100.00,200.00,110.00,220.00,autopay_as_shown; no_autopay_derived,After AutoPay/paperless and $5 BYOD credit
+att_elite_2,AT&T,Unlimited Elite 2.0,3,85.00,255.00,95.00,285.00,autopay_as_shown; no_autopay_derived,After AutoPay/paperless and $5 BYOD credit
+att_elite_2,AT&T,Unlimited Elite 2.0,4,70.00,280.00,80.00,320.00,autopay_as_shown; no_autopay_derived,After AutoPay/paperless and $5 BYOD credit
+att_elite_2,AT&T,Unlimited Elite 2.0,5,75.00,375.00,85.00,425.00,autopay_as_shown; no_autopay_derived,5-6 lines; After AutoPay/paperless and $5 BYOD credit
+att_premium_2,AT&T,Unlimited Premium 2.0,1,90.00,90.00,100.00,100.00,autopay_as_shown; no_autopay_derived,After AutoPay/paperless and $5 BYOD credit
+att_premium_2,AT&T,Unlimited Premium 2.0,2,80.00,160.00,90.00,180.00,autopay_as_shown; no_autopay_derived,After AutoPay/paperless and $5 BYOD credit
+att_premium_2,AT&T,Unlimited Premium 2.0,3,65.00,195.00,75.00,225.00,autopay_as_shown; no_autopay_derived,After AutoPay/paperless and $5 BYOD credit
+att_premium_2,AT&T,Unlimited Premium 2.0,4,50.00,200.00,60.00,240.00,autopay_as_shown; no_autopay_derived,After AutoPay/paperless and $5 BYOD credit
+att_premium_2,AT&T,Unlimited Premium 2.0,5,50.00,250.00,60.00,300.00,autopay_as_shown; no_autopay_derived,5-6 lines; After AutoPay/paperless and $5 BYOD credit
+att_extra_2,AT&T,Unlimited Extra 2.0,1,70.00,70.00,80.00,80.00,autopay_as_shown; no_autopay_derived,After AutoPay/paperless and $5 BYOD credit
+att_extra_2,AT&T,Unlimited Extra 2.0,2,60.00,120.00,70.00,140.00,autopay_as_shown; no_autopay_derived,After AutoPay/paperless and $5 BYOD credit
+att_extra_2,AT&T,Unlimited Extra 2.0,3,50.00,150.00,60.00,180.00,autopay_as_shown; no_autopay_derived,After AutoPay/paperless and $5 BYOD credit
+att_extra_2,AT&T,Unlimited Extra 2.0,4,40.00,160.00,50.00,200.00,autopay_as_shown; no_autopay_derived,After AutoPay/paperless and $5 BYOD credit
+att_extra_2,AT&T,Unlimited Extra 2.0,5,40.00,200.00,50.00,250.00,autopay_as_shown; no_autopay_derived,5-6 lines; After AutoPay/paperless and $5 BYOD credit
+att_value_2,AT&T,Unlimited Value 2.0,1,50.00,50.00,60.00,60.00,autopay_as_shown; no_autopay_derived,After AutoPay/paperless and $5 BYOD credit
+att_value_2,AT&T,Unlimited Value 2.0,2,45.00,90.00,55.00,110.00,autopay_as_shown; no_autopay_derived,After AutoPay/paperless and $5 BYOD credit
+att_value_2,AT&T,Unlimited Value 2.0,3,35.00,105.00,45.00,135.00,autopay_as_shown; no_autopay_derived,After AutoPay/paperless and $5 BYOD credit
+att_value_2,AT&T,Unlimited Value 2.0,4,30.00,120.00,40.00,160.00,autopay_as_shown; no_autopay_derived,After AutoPay/paperless and $5 BYOD credit
+att_value_2,AT&T,Unlimited Value 2.0,5,30.00,150.00,40.00,200.00,autopay_as_shown; no_autopay_derived,5-6 lines; After AutoPay/paperless and $5 BYOD credit
+att_prepaid_unl25,AT&T Prepaid,"Prepaid Unlimited ($25, online)",1,,,25.00,25.00,as_shown,Monthly price as listed (AutoPay not shown)
+att_prepaid_saver35,AT&T Prepaid,Prepaid Unlimited Saver,1,,,35.00,35.00,as_shown,Monthly price as listed (AutoPay not shown)
+att_prepaid_enh_plus,AT&T Prepaid,Prepaid Unlimited Enhanced Plus,1,,,45.00,45.00,as_shown,Monthly price as listed (AutoPay not shown)
+att_prepaid_ultra,AT&T Prepaid,Prepaid Unlimited Ultra,1,,,60.00,60.00,as_shown,Monthly price as listed (AutoPay not shown)
+att_prepaid_12mo,AT&T Prepaid,Prepaid 12-Month Unlimited ($240/yr),1,,,20.00,20.00,as_shown,Monthly price as listed (AutoPay not shown)
+visible_base,Visible,Visible,1,25.00,25.00,25.00,25.00,as_shown,"Regular monthly price, taxes and fees included"
+visible_plus,Visible,Visible+,1,35.00,35.00,35.00,35.00,as_shown,"Regular monthly price, taxes and fees included"
+visible_plus_pro,Visible,Visible+ Pro,1,45.00,45.00,45.00,45.00,as_shown,"Regular monthly price, taxes and fees included"
+mint_6gb,Mint Mobile,Mint 6GB,1,,,15.00,15.00,as_shown,Regular monthly-equivalent on 12-month term
+mint_6gb,Mint Mobile,Mint 6GB,1,,,25.00,25.00,as_shown,Regular monthly-equivalent on 3-month term
+mint_17gb,Mint Mobile,Mint 17GB,1,,,20.00,20.00,as_shown,Regular monthly-equivalent on 12-month term
+mint_17gb,Mint Mobile,Mint 17GB,1,,,35.00,35.00,as_shown,Regular monthly-equivalent on 3-month term
+mint_23gb,Mint Mobile,Mint 23GB,1,,,25.00,25.00,as_shown,Regular monthly-equivalent on 12-month term
+mint_23gb,Mint Mobile,Mint 23GB,1,,,45.00,45.00,as_shown,Regular monthly-equivalent on 3-month term
+mint_unl,Mint Mobile,Mint Unlimited,1,,,30.00,30.00,as_shown,Regular monthly-equivalent on 12-month term
+mint_unl,Mint Mobile,Mint Unlimited,1,,,40.00,40.00,as_shown,Regular monthly-equivalent on 3-month term
+usm_unl_premium,US Mobile,Unlimited Premium,1,,,24.92,24.92,derived,First year $299/yr divided by 12
+usm_unl_premium,US Mobile,Unlimited Premium,1,,,32.50,32.50,derived,Renewal $390/yr divided by 12
+usm_unl_starter,US Mobile,Unlimited Starter,1,,,16.58,16.58,derived,First year $199/yr divided by 12
+usm_unl_starter,US Mobile,Unlimited Starter,1,,,22.50,22.50,derived,Renewal $270/yr divided by 12
+usm_unl_flex,US Mobile,Unlimited Flex,1,,,17.50,17.50,derived,First year $210/yr divided by 12
+cricket_sensible_10gb,Cricket Wireless,Sensible 10GB,1,30.00,30.00,35.00,35.00,as_shown,
+cricket_select_unl,Cricket Wireless,Select Unlimited,1,35.00,35.00,40.00,40.00,as_shown,
+cricket_smart_unl,Cricket Wireless,Smart Unlimited,1,45.00,45.00,50.00,50.00,as_shown,
+cricket_supreme_unl,Cricket Wireless,Supreme Unlimited,1,55.00,55.00,60.00,60.00,as_shown,
+cricket_sensible_10gb,Cricket Wireless,Sensible 10GB,4,25.00,100.00,,,as_shown,4 lines for $100
+metro_40_period,Metro by T-Mobile,Unlimited 5G $40 Period,1,,,40.00,40.00,as_shown,
+metro_40_period,Metro by T-Mobile,Unlimited 5G $40 Period,2,,,32.50,65.00,as_shown,
+metro_40_period,Metro by T-Mobile,Unlimited 5G $40 Period,3,,,30.00,90.00,as_shown,
+metro_40_period,Metro by T-Mobile,Unlimited 5G $40 Period,4,,,25.00,100.00,as_shown,
+metro_unl_50,Metro by T-Mobile,Unlimited 5G,1,50.00,50.00,55.00,55.00,as_shown,
+metro_unl_50,Metro by T-Mobile,Unlimited 5G,2,,,42.50,85.00,as_shown,
+metro_unl_50,Metro by T-Mobile,Unlimited 5G,3,,,38.33,115.00,as_shown,
+metro_unl_50,Metro by T-Mobile,Unlimited 5G,4,,,31.25,125.00,as_shown,
+metro_unl_premium,Metro by T-Mobile,Unlimited Premium 5G,1,55.00,55.00,60.00,60.00,as_shown,
+metro_unl_premium,Metro by T-Mobile,Unlimited Premium 5G,2,,,47.50,95.00,as_shown,
+metro_unl_premium,Metro by T-Mobile,Unlimited Premium 5G,3,,,43.33,130.00,as_shown,
+metro_unl_premium,Metro by T-Mobile,Unlimited Premium 5G,4,,,35.00,140.00,as_shown,
+metro_mx_ca,Metro by T-Mobile,Unlimited 5G with Mexico & Canada (BYOD),1,35.00,35.00,40.00,40.00,as_shown,
+metro_mx_ca,Metro by T-Mobile,Unlimited 5G with Mexico & Canada (BYOD),2,,,40.00,80.00,as_shown,
+metro_mx_ca,Metro by T-Mobile,Unlimited 5G with Mexico & Canada (BYOD),3,,,40.00,120.00,as_shown,
+metro_mx_ca,Metro by T-Mobile,Unlimited 5G with Mexico & Canada (BYOD),4,,,40.00,160.00,as_shown,

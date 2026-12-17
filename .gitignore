@@ -1,0 +1,18 @@
+# Secrets
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.ipynb_checkpoints/
+
+# Rebuilt artifacts
+vector_store/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
