@@ -2,7 +2,7 @@
 
 A chat assistant that answers plain-English questions about current US phone plans and phones, with the price, the conditions behind it, and the date it was checked. It is built so that it never quotes a number it can't trace back to a carrier's own page.
 
-> **Status:** early. Milestone 1 (repo and dataset) is done. Retrieval, the answer step, evaluation and the demo app are planned and not built yet; see [Roadmap](#roadmap).
+> **Status:** early. Milestones 1 (repo and dataset) and 2 (exploration charts) are done. Retrieval, the answer step, evaluation and the demo app are planned and not built yet; see [Roadmap](#roadmap).
 
 ## Why this project
 
@@ -40,6 +40,31 @@ All figures were checked against carrier pages on **17 Dec 2026**. Every row kee
 The full data dictionary and the caveats behind specific numbers (for example, how AutoPay prices were derived where a page didn't show them) are in [`data/README.md`](data/README.md). Refresh history is in [`data/CHANGELOG.md`](data/CHANGELOG.md).
 
 Prices change often. Treat every number as true on its check date, and confirm with the carrier before buying. This project is not affiliated with any carrier.
+
+## What the data shows
+
+From [`notebooks/01_explore.ipynb`](notebooks/01_explore.ipynb), using prices checked on 17 Dec 2026. Prices exclude taxes and per-line fees.
+
+**Line count moves the price more than anything else.** On every big-three postpaid plan except Verizon Simplicity, a line costs 36% to 54% less on a 4-line account than on its own.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/price-per-line-by-lines-dark.png">
+  <img alt="Line chart of postpaid price per line for 1 to 4 lines at Verizon, AT&T and T-Mobile. Every plan except Verizon Simplicity gets 36% to 54% cheaper per line at 4 lines." src="docs/images/price-per-line-by-lines-light.png">
+</picture>
+
+**Postpaid only looks expensive for one line.** The median postpaid plan is $72.50 for 1 line, against $45 for carrier-brand prepaid and $25 for MVNOs. On 4 lines the postpaid median falls to $45 a line.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/postpaid-vs-prepaid-dark.png">
+  <img alt="Dot plot of plan prices. Median price per line: postpaid 1 line $72.50, postpaid on 4 lines $45, carrier-brand prepaid $45, prepaid MVNOs $25." src="docs/images/postpaid-vs-prepaid-light.png">
+</picture>
+
+**Big hotspot allowances are a postpaid premium feature.** Only four plans include 100 GB or more of high-speed hotspot, all at $90 a month or more. Prepaid tops out at 50 GB (Cricket Supreme Unlimited, $55), the same as AT&T Unlimited Extra 2.0 at $70.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/hotspot-by-price-dark.png">
+  <img alt="Scatter plot of high-speed hotspot GB against 1-line price. Plans with 100 GB or more all cost $90 or more; prepaid plans top out at 50 GB." src="docs/images/hotspot-by-price-light.png">
+</picture>
 
 ## Planned architecture
 
@@ -80,9 +105,11 @@ wireless-plans-rag/
 │   └── build_dataset.py    # values -> CSVs + chunks
 ├── src/wireless_rag/
 │   └── config.py           # paths now; model names and top_k later
+├── docs/images/            # README charts, light and dark versions
 ├── app/                    # Streamlit demo (milestone 8)
 ├── eval/                   # test questions and scored runs (milestones 4-5)
-└── notebooks/              # exploration charts (milestone 2)
+└── notebooks/
+    └── 01_explore.ipynb    # exploration charts (milestone 2)
 ```
 
 Planned later: `scripts/diff_prices.py`, `scripts/build_index.py`, `src/wireless_rag/{retrieve,pricing,router,answer}.py`, `app/streamlit_app.py`, `eval/questions.jsonl` and `eval/run_eval.py`.
@@ -100,10 +127,17 @@ python scripts/build_dataset.py
 
 This rewrites the files in `data/raw/` and `data/processed/` from the values in the script. Running it twice produces identical files.
 
+To rerun the exploration notebook and regenerate the charts in `docs/images/`:
+
+```bash
+pip install pandas matplotlib jupyter
+jupyter nbconvert --to notebook --execute --inplace notebooks/01_explore.ipynb
+```
+
 ## Roadmap
 
 - [x] **1. Repo and data.** Dataset in `data/`, build script reruns cleanly, first README.
-- [ ] **2. Explore.** Notebook charts: price per line by line count, prepaid vs postpaid, hotspot by price.
+- [x] **2. Explore.** Notebook charts: price per line by line count, prepaid vs postpaid, hotspot by price.
 - [ ] **3. Glossary.** About 10 glossary chunks (premium data, deprioritization, AutoPay, BYOD, MVNO, 5G Ultra Wideband, hotspot throttling, Picks).
 - [ ] **4. Test questions.** About 50 questions with expected answers, written before retrieval is built.
 - [ ] **5. Index and retrieve.** Embed chunks into Chroma and score retrieval hit rate @5.
