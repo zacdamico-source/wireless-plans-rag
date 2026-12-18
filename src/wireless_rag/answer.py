@@ -75,6 +75,7 @@ class Answer:
     seconds: float = 0.0
     route: str = ""  # milestone 7: "price", "search" or "both"; "" when the router is off
     route_reason: str = ""
+    set_reply: bool = False  # True when the answer is the set "not in my data" reply and no model ran
 
     @property
     def cited_sources(self):
@@ -205,6 +206,36 @@ REFUSAL = re.compile(r"don'?t have (that|this|it)|do not have (that|this|it)|not
                      r"|sources (don'?t|do not) (say|cover|include|mention)", re.I)
 
 
+# Topics the dataset leaves out on purpose. A question about one gets the set reply below and the
+# model isn't asked, so it can't offer a consumer plan instead (eval O02 did, with a wrong price).
+# Narrower than pricing.OUT_OF_SCOPE on purpose: tablets, watches and international are left to the
+# model, since plan rows mention tablet discounts and international features.
+EXCLUDED_TOPICS = [
+    (r"\b55\s*\+|\bseniors?\b", "55+ and senior plans"),
+    (r"\bmilitary\b|\bveterans?\b|\bfirst responders?\b", "military, veteran and first responder plans"),
+    (r"\bstudents?\b|\bteachers?\b|\bnurses?\b", "student, teacher and nurse discounts"),
+    (r"\bbusiness (?:plans?|lines?|accounts?|customers?)\b|\bfor (?:my|our|a) (?:small )?business\b"
+     r"|\bemployees?\b|\b(?:my|our) (?:\d+[- ]person |small )?(?:company|business)\b", "business plans"),
+    (r"home internet|\bfiber\b", "home internet plans"),
+    (r"\bhotspot devices?\b|\bjetpacks?\b", "hotspot devices"),
+]
+
+
+def excluded_topic(question: str) -> str:
+    """The label of the left-out topic this question asks about, or "" when it asks about none."""
+    q = question.lower()
+    return next((label for pattern, label in EXCLUDED_TOPICS if re.search(pattern, q)), "")
+
+
+def set_reply(question: str, topic: str) -> str:
+    """The fixed refusal for a left-out topic, naming the carrier when the question names one."""
+    from .retrieve import extract_filters
+
+    carriers = extract_filters(question).carriers
+    where = f"{carriers[0]}'s own site" if len(carriers) == 1 else "the carrier's own site"
+    return f"{NO_ANSWER} It covers consumer phone plans only, and {topic} aren't in it. Check {where}."
+
+
 def is_refusal(text):
     return bool(REFUSAL.search(text.replace("’", "'")))
 
@@ -322,6 +353,10 @@ def answer(question, hits=None, backend=None, model=None, top_k=config.TOP_K,
     if route_override:
         route_kind = route_override
     sources = number_sources(used)
+    topic = excluded_topic(question)
+    if topic:  # left out of the data on purpose: answer with the set reply, without the model
+        return Answer(question, set_reply(question, topic), sources, [], backend, model, 0.0, route_kind,
+                      f"not in the data: {topic}", set_reply=True)
     if not used:
         return Answer(question, NO_ANSWER, [], [], backend, model, 0.0, route_kind, route_reason)
 

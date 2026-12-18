@@ -107,9 +107,12 @@ def show_result(res):
 
     if res.answer:
         st.markdown(res.answer.text)
-        if is_refusal(res.answer.text) and not res.answer.cited:
-            st.caption("The sources below don't answer this, so the model said so instead of guessing.")
-        st.caption(f"Written by {res.answer.model} in {res.answer.seconds:.1f}s from the sources below.")
+        if res.answer.set_reply:
+            st.caption("This topic isn't in the data, so this is the set reply. The model wasn't asked.")
+        else:
+            if is_refusal(res.answer.text) and not res.answer.cited:
+                st.caption("The sources below don't answer this, so the model said so instead of guessing.")
+            st.caption(f"Written by {res.answer.model} in {res.answer.seconds:.1f}s from the sources below.")
     elif res.answer_error:
         st.warning(f"The local model didn't answer: {res.answer_error}")
     else:

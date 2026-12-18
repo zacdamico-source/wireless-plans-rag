@@ -101,13 +101,46 @@ class AnswerTests(unittest.TestCase):
         self.assertFalse(grade(q, a)["correct"])
 
     def test_out_of_scope_refusal(self):
-        FakeOllama.reply = ans_mod.NO_ANSWER + " Check T-Mobile's site for 55+ prices."
-        a = ans_mod.answer("55+ prices?", hits=load_hits("plan::tmo_tmix_more"), backend="ollama", model="m")
+        # tablets aren't a set-reply topic, so the model answers and the grader judges it
+        FakeOllama.reply = ans_mod.NO_ANSWER + " Check T-Mobile's site for tablet plan prices."
+        a = ans_mod.answer("tablet plan prices?", hits=load_hits("plan::tmo_tmix_more"), backend="ollama", model="m")
         q = {"type": "out_of_scope", "expected_numbers": [], "expected_facts": [], "expected_chunk_ids": []}
         self.assertTrue(grade(q, a)["correct"])
-        FakeOllama.reply = "The 55+ plan is $45 a line [1]."
-        a = ans_mod.answer("55+ prices?", hits=load_hits("plan::tmo_tmix_more"), backend="ollama", model="m")
+        FakeOllama.reply = "The tablet plan is $20 a month [1]."
+        a = ans_mod.answer("tablet plan prices?", hits=load_hits("plan::tmo_tmix_more"), backend="ollama", model="m")
         self.assertFalse(grade(q, a)["correct"])
+
+    def test_left_out_topic_gets_the_set_reply(self):
+        FakeOllama.reply = "The 55+ plan is $45 a line [1]."  # would be wrong; the model must not be used
+        a = ans_mod.answer("55+ prices at T-Mobile?", hits=load_hits("plan::tmo_tmix_more"), backend="ollama", model="m")
+        self.assertTrue(a.set_reply)
+        self.assertEqual(a.text, ans_mod.NO_ANSWER + " It covers consumer phone plans only, and 55+ and senior "
+                                 "plans aren't in it. Check T-Mobile's own site.")
+        q = {"type": "out_of_scope", "expected_numbers": [], "expected_facts": [], "expected_chunk_ids": []}
+        self.assertTrue(grade(q, a)["correct"])
+
+    def test_excluded_topic_rules(self):
+        for question, topic in [
+            ("What's the best AT&T business plan for my 5-person company?", "business plans"),
+            ("plans for my small business", "business plans"),
+            ("do you have the 55+ plan prices for T-Mobile?", "55+ and senior plans"),
+            ("senior discount at verizon?", "55+ and senior plans"),
+            ("does t-mobile have a military discount", "military, veteran and first responder plans"),
+            ("how much is verizon home internet?", "home internet plans"),
+        ]:
+            self.assertEqual(ans_mod.excluded_topic(question), topic, question)
+        for question in ["Which company is cheapest for 4 lines?", "does premium 2.0 give a tablet discount?",
+                         "business travel to Mexico on T-Mobile, is international included?",
+                         "How much hotspot do I get on AT&T Unlimited Premium 2.0?"]:
+            self.assertEqual(ans_mod.excluded_topic(question), "", question)
+
+    def test_no_eval_question_in_scope_gets_the_set_reply(self):
+        import json
+
+        with open(Path(__file__).resolve().parents[1] / "eval" / "questions.jsonl", encoding="utf-8") as f:
+            qs = [json.loads(line) for line in f if line.strip()]
+        hit = {q["id"] for q in qs if ans_mod.excluded_topic(q["question"])}
+        self.assertEqual(hit, {"O01", "O02", "O03"})
 
     def test_missing_model_message(self):
         with self.assertRaisesRegex(RuntimeError, "ollama pull missing-model"):

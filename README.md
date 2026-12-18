@@ -299,6 +299,8 @@ The sidebar says which mode and search it is using. If it says no local model is
 
 The answer-mode row has the local model write and grade every answer. The four misses are L15 (AT&T $5 debit-card vs $10 bank-account discount), C04 and C08 (comparison answers that miss a cited fact), and O02 (the business-plan question is not refused). Every page, source-set, price-table and out-of-scope check passes.
 
+Since that run, questions about topics the data leaves out on purpose (business, 55+ and senior, military and first responder, student, teacher and nurse, home internet, hotspot devices) get a set reply without asking the model: "I don't have that in my data. It covers consumer phone plans only, and business plans aren't in it. Check AT&T's own site." The rules are `EXCLUDED_TOPICS` in `src/wireless_rag/answer.py`; tablets, watches and international stay with the model, since plan rows mention them. This fixes O02; rerun `python eval/check_demo.py --answers` on the Mac to confirm.
+
 "Expected chunks shown" counts the plans the price calculator priced, which is why comparisons are 8/8 here against 7/8 for search alone. The one hybrid miss is L02 (Verizon Unlimited Welcome); keyword search misses two phone questions (D01, D03) instead. These runs used Chroma's built-in MiniLM, since the cloud machine they ran on couldn't download bge-small; on your Mac the page uses the bge-small index. The answer-mode run (`python eval/check_demo.py --answers`) needs your Mac.
 
 ### Hosted demo

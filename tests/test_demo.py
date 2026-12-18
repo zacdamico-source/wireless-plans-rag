@@ -32,7 +32,10 @@ class FakeOllama(BaseHTTPRequestHandler):
     def do_GET(self):  # noqa: N802
         self._json({"models": [{"name": "qwen2.5:7b"}, {"name": "llama3.2:3b"}]})
 
+    posts = 0  # how many times the model was asked
+
     def do_POST(self):  # noqa: N802
+        FakeOllama.posts += 1
         self.rfile.read(int(self.headers["Content-Length"]))
         self._json({"message": {"role": "assistant", "content": "It's $160 a month for 4 lines [1], as of 2026-12-17."},
                     "done": True})
@@ -162,6 +165,24 @@ class DemoRunTests(unittest.TestCase):
         self.assertEqual(res.answer_error, "")
         self.assertEqual(res.answer.cited, [1])
         self.assertEqual(res.answer.route, "both")
+
+    def test_left_out_topics_get_the_set_reply_without_the_model(self):
+        for question, carrier in [("What's the best AT&T business plan for my 5-person company?", "AT&T"),
+                                  ("do you have the 55+ plan prices for T-Mobile?", "T-Mobile"),
+                                  ("how much is verizon home internet?", "Verizon")]:
+            before = FakeOllama.posts
+            res = demo.run(question, engine=self.engine, answer_backend="ollama", answer_model="qwen2.5:7b")
+            self.assertEqual(FakeOllama.posts, before, question)  # the model wasn't asked
+            self.assertTrue(res.answer.set_reply)
+            self.assertTrue(res.answer.text.startswith("I don't have that in my data."))
+            self.assertIn(f"Check {carrier}'s own site.", res.answer.text)
+            self.assertNotRegex(res.answer.text, r"\$\s?\d")
+            self.assertEqual(res.answer.cited, [])
+        # in-scope questions still go to the model
+        before = FakeOllama.posts
+        res = demo.run(demo.EXAMPLES[1], engine=self.engine, answer_backend="ollama", answer_model="qwen2.5:7b")
+        self.assertEqual(FakeOllama.posts, before + 1)
+        self.assertFalse(res.answer.set_reply)
 
     def test_sources_only_setting_blocks_the_model(self):
         # Ollama is running (the fake server) but the public-copy setting wins.
