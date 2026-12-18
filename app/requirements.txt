@@ -1,0 +1,7 @@
+# Packages for a hosted copy of the demo (for example Streamlit Community Cloud, which reads
+# this file because it sits next to streamlit_app.py). The hosted copy has no search index and
+# no local model, so it runs keyword search and shows sources and price tables only.
+# For the full app on your own machine, use the requirements.txt at the repo root.
+streamlit>=1.40
+pandas
+numpy

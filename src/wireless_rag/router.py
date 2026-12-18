@@ -50,8 +50,10 @@ class Route:
     result: PriceResult | None = None  # the calculator's answer when kind is "price" or "both"
 
 
-def route(question: str) -> Route:
-    query = parse_query(question)
+def route(question: str, query=None) -> Route:
+    """Pick the path for a question. Pass `query` (a PriceQuery) to use one already parsed and
+    adjusted, as the demo does with its sidebar settings; by default the question is parsed here."""
+    query = query or parse_query(question)
     if query.intent is None:
         why = "outside the price tables" if query.out_of_scope else "no price question the calculator can answer"
         return Route("search", why)

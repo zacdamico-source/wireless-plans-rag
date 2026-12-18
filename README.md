@@ -2,7 +2,7 @@
 
 A chat assistant that answers plain-English questions about current US phone plans and phones, with the price, the conditions behind it, and the date it was checked. It is built so that it never quotes a number it can't trace back to a carrier's own page.
 
-> **Status:** early. Milestones 1 to 5 are done: dataset, exploration charts, glossary, 50 test questions, and a Chroma search index with hybrid search (87% retrieval hit rate @5). Milestone 6 is done: a free local model (qwen2.5:7b through Ollama) writes cited, dated answers and gets 19 of 21 lookup, terms and out-of-scope questions right. Price math and the demo app follow; see [Roadmap](#roadmap).
+> **Status:** early. Milestones 1 to 5 are done: dataset, exploration charts, glossary, 50 test questions, and a Chroma search index with hybrid search (87% retrieval hit rate @5). Milestone 6 is done: a free local model (qwen2.5:7b through Ollama) writes cited, dated answers and gets 19 of 21 lookup, terms and out-of-scope questions right. Milestone 7's price calculator gets all 15 price questions right, and the milestone 8 demo app runs locally; see [Demo app](#demo-app) and [Roadmap](#roadmap).
 
 ## Why this project
 
@@ -162,17 +162,21 @@ wireless-plans-rag/
 │   ├── keyword.py          # BM25 keyword scoring for hybrid search
 │   ├── retrieve.py         # rule-based filters, comparison split, vector/BM25/hybrid search
 │   ├── answer.py           # prompt + local Ollama model -> answer with citations and as-of date
-│   └── grade.py            # automatic checks on answers: numbers, facts, citations, refusals
+│   ├── grade.py            # automatic checks on answers: numbers, facts, citations, refusals
+│   ├── pricing.py          # price calculator over the CSVs (pandas)
+│   ├── router.py           # sends a question to price math, search or both
+│   ├── demo.py             # the demo app's logic: sidebar settings, search choice, one question end to end
+│   └── memstore.py         # in-memory chunk store for keyword search when there's no index
 ├── vector_store/           # gitignored, rebuilt by build_index.py
 ├── docs/images/            # README charts, light and dark versions
-├── app/                    # Streamlit demo (milestone 8)
+├── app/                    # streamlit_app.py (the demo) and requirements.txt for a hosted copy
 ├── eval/                   # questions.jsonl, build_expected.py, run_eval.py, results/ (one CSV per run)
-├── tests/                  # unit tests for the answer step (no model needed)
+├── tests/                  # unit tests for answers, price math and the demo (no model needed)
 └── notebooks/
     └── 01_explore.ipynb    # exploration charts (milestone 2)
 ```
 
-Planned later: `scripts/diff_prices.py`, `src/wireless_rag/{pricing,router}.py` and `app/streamlit_app.py`.
+Planned later: `scripts/diff_prices.py`.
 
 ## Quickstart
 
@@ -254,6 +258,42 @@ Three local models on the same 21 questions (15 lookup, 3 glossary, 3 out of sco
 
 Per-question answers are in `eval/results/2026-12-17_answers_<model>.csv`.
 
+## Demo app
+
+A Streamlit page where you type a question (or click one of three examples) and see what the assistant answers from: the path the router picked, the price calculator's table when money is involved, and every source with its carrier page and the date it was checked. A banner says the prices are as of 17 Dec 2026.
+
+It works in two modes and picks one by itself:
+
+- **Answer mode** (your laptop, with Ollama running and `qwen2.5:7b` pulled): the local model writes a cited, dated answer above the sources. A switch in the sidebar turns it off.
+- **Sources only** (no local model, for example a hosted copy): no model is called; the page shows the sources and price tables the model would answer from.
+
+Search is hybrid (vector + BM25) when `scripts/build_index.py` has built the index on that machine, and keyword search (BM25) over `rag_chunks.jsonl` otherwise, which needs no index, no embedding model and no download. The sidebar filters (carrier, postpaid or prepaid, lines, AutoPay) fill in only what a question leaves out, so "Verizon vs T-Mobile" still compares both carriers when the sidebar says Visible.
+
+### Run it on a Mac
+
+From the repo folder, in the virtual environment you used for milestones 5 to 7:
+
+```bash
+git pull
+pip install -r requirements.txt     # adds streamlit
+python scripts/build_index.py       # only if vector_store/ isn't there yet
+ollama pull qwen2.5:7b              # only if you haven't; open the Ollama app first
+streamlit run app/streamlit_app.py  # opens http://localhost:8501 in your browser
+```
+
+The sidebar says which mode and search it is using. If it says no local model is running, open the Ollama app (or run `ollama serve`), wait about 10 seconds and press **R** in the page to rerun. Stop the app with Ctrl+C in the terminal.
+
+### Demo checks
+
+`python eval/check_demo.py` runs all 50 test questions through the same code the page uses (`src/wireless_rag/demo.py`) and checks what a visitor would see; `--search bm25` forces keyword search, as on a hosted copy, and `--answers` also has the local model write and grade every answer. Results go to `eval/results/<date>_demo_<search>.csv`.
+
+| Run (18 Dec 2026, sources only) | Pages without errors | Expected chunks shown | Price tables right | Out of scope with no price shown |
+|---|---|---|---|---|
+| Hybrid (MiniLM index) | 50/50 | 46/47 | 15/15 | 3/3 |
+| Keyword only (no index, as hosted) | 50/50 | 45/47 | 15/15 | 3/3 |
+
+"Expected chunks shown" counts the plans the price calculator priced, which is why comparisons are 8/8 here against 7/8 for search alone. The one hybrid miss is L02 (Verizon Unlimited Welcome); keyword search misses two phone questions (D01, D03) instead. These runs used Chroma's built-in MiniLM, since the cloud machine they ran on couldn't download bge-small; on your Mac the page uses the bge-small index. The answer-mode run (`python eval/check_demo.py --answers`) needs your Mac.
+
 ## Roadmap
 
 - [x] **1. Repo and data.** Dataset in `data/`, build script reruns cleanly, first README.
@@ -263,7 +303,7 @@ Per-question answers are in `eval/results/2026-12-17_answers_<model>.csv`.
 - [x] **5. Index and retrieve.** Chunks embedded into Chroma with rule-based metadata filters; first score 72% hit rate @5, now 87% with hybrid search and per-side comparison search. Runs saved in `eval/results/`. See [Retrieval scores](#retrieval-scores).
 - [x] **6. Answer.** Prompt and local Ollama answer model (qwen2.5:7b), with citations and the as-of date: 19/21 correct, lookup 14/15 and terms 3/3. See [Answer scores](#answer-scores).
 - [ ] **7. Price math.** `pricing.py` and the router: the calculator gets all 15 price-math questions right (see [Price math scores](#price-math-scores)). The box gets ticked once the end-to-end answer run with the local model beats milestone 6 on price accuracy.
-- [ ] **8. Demo.** Streamlit app with filters and sources, hosted publicly.
+- [ ] **8. Demo.** Streamlit app with filters and sources, hosted publicly. The app runs locally in answer mode and sources-only mode (see [Demo app](#demo-app)); the box gets ticked once a hosted link is up.
 - [ ] **9. Polish and refresh.** Architecture picture, scores table, demo GIF, and one full price refresh logged in the changelog.
 
 ## Results

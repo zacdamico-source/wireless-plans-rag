@@ -108,6 +108,19 @@ def extract_filters(question: str) -> Filters:
     return f
 
 
+def fill_filters(f: Filters, defaults: Filters) -> Filters:
+    """The question's own filters, with `defaults` filling only the parts it leaves blank.
+
+    A carrier or network named in the question wins over a default carrier, and a
+    prepaid/postpaid word in the question wins over a default plan type."""
+    out = Filters(list(f.carriers), list(f.networks), list(f.brand_types), f.exclude_devices)
+    if not (out.carriers or out.networks) and defaults.carriers:
+        out.carriers = list(defaults.carriers)
+    if not out.brand_types and defaults.brand_types:
+        out.brand_types = list(defaults.brand_types)
+    return out
+
+
 # ---------- comparison questions ----------
 
 # Words that end the second side of "X vs Y ..." / "between X and Y ...".
@@ -193,13 +206,17 @@ def _bm25_for(collection):
 
 def retrieve(question: str, top_k: int = config.TOP_K, use_filters: bool = config.USE_FILTERS,
              model_name: str = config.EMBEDDING_MODEL, collection=None,
-             mode: str = config.SEARCH_MODE, split_comparisons: bool = config.SPLIT_COMPARISONS):
+             mode: str = config.SEARCH_MODE, split_comparisons: bool = config.SPLIT_COMPARISONS,
+             defaults: "Filters | None" = None):
     """Return (hits, plan).
 
     mode: "vector" (embedding similarity), "bm25" (keywords) or "hybrid" (reciprocal rank
     fusion of the two). With split_comparisons, an "X vs Y" question runs one search per
     side, each with its own filter and without glossary chunks (a side names a plan or a
     phone), and the two ranked lists are interleaved so both sides get places in the top k.
+
+    defaults (milestone 8 demo sidebar): carrier and plan-type filters that apply only where
+    the question (or one side of a comparison) doesn't name its own. Leave None for eval runs.
     """
     if collection is None:
         from .store import get_collection  # imported here so the rules above work without chromadb
@@ -208,6 +225,8 @@ def retrieve(question: str, top_k: int = config.TOP_K, use_filters: bool = confi
     sides = split_comparison(question) if split_comparisons else None
     queries = list(sides) if sides else [question]
     filters = [extract_filters(q) if use_filters else Filters() for q in queries]
+    if defaults is not None:
+        filters = [fill_filters(f, defaults) for f in filters]
 
     ranked = [_search(collection, q, f.to_where(include_glossary=not sides), top_k, model_name, mode)
               for q, f in zip(queries, filters)]
