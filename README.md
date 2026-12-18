@@ -300,11 +300,22 @@ The sidebar says which mode and search it is using. If it says no local model is
 
 ### Hosted demo
 
-A public demo link is running: <https://1fb5794f936ff5.app.lhr.life> — sources-only, keyword search, no local model. It is a temporary tunnel to the app on this machine, so the link only works while the Mac and the tunnel are running, and the address may rotate. For a permanent home, deploy the repo to [Streamlit Community Cloud](https://share.streamlit.io); the app needs no code changes:
+A public demo link is running: <https://1fb5794f936ff5.app.lhr.life> — sources-only, keyword search, no local model. It is a temporary tunnel to the app on this machine, so the link only works while the Mac and the tunnel are running, and the address may rotate.
+
+**Keep a public copy sources-only.** Start the app behind the tunnel with `WIRELESS_RAG_DEMO_SOURCES_ONLY=1`. Then it never checks or calls Ollama, even when the Ollama app is open on the same Mac, and the answer switch stays off for every visitor:
+
+```bash
+# stop the old app first (Ctrl+C in its terminal), then:
+WIRELESS_RAG_DEMO_SOURCES_ONLY=1 WIRELESS_RAG_DEMO_SEARCH=bm25 streamlit run app/streamlit_app.py
+```
+
+The sidebar then reads "This public copy shows sources and price tables only." Leave the tunnel running; it points at port 8501 either way. Drop `WIRELESS_RAG_DEMO_SEARCH=bm25` to use the hybrid index on this Mac instead. For your own local use, start it without `WIRELESS_RAG_DEMO_SOURCES_ONLY` to get model answers.
+
+For a permanent home, deploy the repo to [Streamlit Community Cloud](https://share.streamlit.io); the app needs no code changes:
 
 1. **New app** → GitHub repo `zacdamico-source/wireless-plans-rag`, branch `main`, main file `app/streamlit_app.py` (it reads `app/requirements.txt`).
 2. Private repos need a second GitHub authorization (a read-only deploy key); approve it.
-3. Python 3.12, no secrets. On the hosted box there is no vector index, so the app uses keyword search and shows sources and price tables; the local-model toggle stays off.
+3. Python 3.12, no secrets. On the hosted box there is no vector index, so the app uses keyword search and shows sources and price tables; the local-model toggle stays off. To make that explicit, add `WIRELESS_RAG_DEMO_SOURCES_ONLY = "1"` under the app's **Secrets** (Streamlit Cloud passes top-level secrets to the app as environment variables).
 
 The sources-only path was verified end to end: `eval/check_demo.py --search bm25` → 50/50 pages, 15/15 price tables, 3/3 out-of-scope.
 

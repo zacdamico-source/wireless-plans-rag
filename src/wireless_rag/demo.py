@@ -13,6 +13,8 @@ Two things change with where it runs:
   no embedding model and no download. Set WIRELESS_RAG_DEMO_SEARCH=bm25 to force keyword search.
 - Answers: written by the local Ollama model when it's running with the model pulled.
   Without it (for example on a hosted copy) the demo shows the sources and price tables only.
+  Set WIRELESS_RAG_DEMO_SOURCES_ONLY=1 to keep a public copy sources-only even when Ollama runs
+  on the same machine: the model is never checked or called, and the answer switch stays off.
 """
 from __future__ import annotations
 
@@ -150,8 +152,21 @@ def find_search_engine() -> SearchEngine:
     return _keyword_engine(f"Hybrid search isn't available here ({why}). Run scripts/build_index.py.")
 
 
+SOURCES_ONLY_MESSAGE = "This public copy shows sources and price tables only. Model answers are turned off."
+
+
+def sources_only() -> bool:
+    """True when WIRELESS_RAG_DEMO_SOURCES_ONLY is set to 1/true/yes/on (for public copies)."""
+    return os.environ.get("WIRELESS_RAG_DEMO_SOURCES_ONLY", "").strip().lower() in {"1", "true", "yes", "on"}
+
+
 def ollama_status(model: str = config.ANSWER_MODEL, timeout: float = 1.5):
-    """(ready, message): is Ollama running here with `model` pulled?"""
+    """(ready, message): is Ollama running here with `model` pulled?
+
+    Always (False, SOURCES_ONLY_MESSAGE) when sources_only() is on, without contacting Ollama.
+    """
+    if sources_only():
+        return False, SOURCES_ONLY_MESSAGE
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))  # local, so skip any proxy
     try:
         with opener.open(ollama_base() + "/api/tags", timeout=timeout) as r:
@@ -220,7 +235,8 @@ def run(question: str, settings: Settings | None = None, engine: SearchEngine | 
         answer_backend: str | None = None, answer_model: str | None = None) -> DemoResult:
     """Route, search and (if answer_backend is given) answer one question.
 
-    answer_backend None means sources only: no model is called."""
+    answer_backend None means sources only: no model is called. So does
+    WIRELESS_RAG_DEMO_SOURCES_ONLY=1, whatever answer_backend says."""
     settings = settings or Settings()
     engine = engine or find_search_engine()
     start = time.perf_counter()
@@ -239,7 +255,7 @@ def run(question: str, settings: Settings | None = None, engine: SearchEngine | 
     result = DemoResult(question, settings, r, used, number_sources(used), engine.mode,
                         bool(searched), searched.get("filters", ""))
 
-    if answer_backend and used:
+    if answer_backend and used and not sources_only():
         from .answer import answer
 
         try:

@@ -7,6 +7,7 @@ sources-only path and the answer path are both exercised. The Streamlit page its
 smoke-tested with streamlit's AppTest when streamlit is installed.
 """
 import json
+import os
 import sys
 import threading
 import unittest
@@ -162,6 +163,21 @@ class DemoRunTests(unittest.TestCase):
         self.assertEqual(res.answer.cited, [1])
         self.assertEqual(res.answer.route, "both")
 
+    def test_sources_only_setting_blocks_the_model(self):
+        # Ollama is running (the fake server) but the public-copy setting wins.
+        os.environ["WIRELESS_RAG_DEMO_SOURCES_ONLY"] = "1"
+        try:
+            self.assertTrue(demo.sources_only())
+            self.assertEqual(demo.ollama_status("qwen2.5:7b"), (False, demo.SOURCES_ONLY_MESSAGE))
+            res = demo.run(demo.EXAMPLES[1], engine=self.engine, answer_backend="ollama", answer_model="qwen2.5:7b")
+            self.assertIsNone(res.answer)
+            self.assertEqual(res.answer_error, "")
+            self.assertTrue(res.sources)
+        finally:
+            del os.environ["WIRELESS_RAG_DEMO_SOURCES_ONLY"]
+        self.assertFalse(demo.sources_only())
+        self.assertTrue(demo.ollama_status("qwen2.5:7b")[0])
+
 
 try:
     from streamlit.testing.v1 import AppTest
@@ -186,6 +202,21 @@ class PageTests(unittest.TestCase):
             self.assertEqual(len(at.chat_message), 4)
         finally:
             del os.environ["WIRELESS_RAG_DEMO_SEARCH"]
+
+    def test_sources_only_page_keeps_the_switch_off(self):
+        import os
+
+        os.environ["WIRELESS_RAG_DEMO_SEARCH"] = "bm25"
+        os.environ["WIRELESS_RAG_DEMO_SOURCES_ONLY"] = "true"
+        try:
+            at = AppTest.from_file(str(ROOT / "app" / "streamlit_app.py"), default_timeout=60).run()
+            self.assertFalse(at.exception)
+            self.assertFalse(at.toggle[0].value)
+            self.assertTrue(at.toggle[0].disabled)
+            self.assertTrue(any(demo.SOURCES_ONLY_MESSAGE in c.value for c in at.sidebar.caption))
+        finally:
+            del os.environ["WIRELESS_RAG_DEMO_SEARCH"]
+            del os.environ["WIRELESS_RAG_DEMO_SOURCES_ONLY"]
 
 
 if __name__ == "__main__":

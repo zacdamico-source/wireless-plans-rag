@@ -27,8 +27,8 @@ def search_engine():
 
 
 @st.cache_data(ttl=10, show_spinner=False)
-def model_status(model):
-    return demo.ollama_status(model)
+def model_status(model, sources_only):
+    return demo.ollama_status(model)  # sources_only is in the key so the cache follows the setting
 
 
 def as_of_text():
@@ -40,12 +40,13 @@ def as_of_text():
 # ---------- sidebar ----------
 
 engine = search_engine()
-model_ready, model_msg = model_status(config.ANSWER_MODEL)
+model_ready, model_msg = model_status(config.ANSWER_MODEL, demo.sources_only())
 
 with st.sidebar:
     st.header("How it answers")
     write_answers = st.toggle("Write answers with the local model", value=model_ready, disabled=not model_ready,
                               help=f"Uses {config.ANSWER_MODEL} through Ollama on this machine.")
+    write_answers = write_answers and model_ready  # never on in a sources-only copy
     st.caption(model_msg)
     st.caption(f"{engine.label}. {engine.note}".strip())
 
