@@ -142,6 +142,23 @@ class AnswerTests(unittest.TestCase):
         self.assertTrue(grade(q2, ans_mod.answer(q2["question"], hits=load_hits("plan::visible_base"),
                                                  backend="ollama", model="m"))["numbers_ok"])
 
+    def test_price_answer_completes_missing_plan(self):
+        q = "Which prepaid plans on T-Mobile's network are under $40 for one line?"
+        out = ans_mod._complete_price_answer(q, "The plans under $40 are Mint 6GB at $15 [1].")
+        self.assertIn("Metro by T-Mobile", out)
+        self.assertIn("$35", out)
+        self.assertIn("Calculator figures not covered above", out)
+
+    def test_price_answer_adds_total_for_per_line_question(self):
+        q = "4 lines on Metro Unlimited Premium 5G, how much per line?"
+        out = ans_mod._complete_price_answer(q, "The 4 lines cost $35 per line [1].")
+        self.assertIn("$140", out)
+
+    def test_price_answer_leaves_complete_text_alone(self):
+        q = "What would 6 lines on AT&T Unlimited Value 2.0 cost with AutoPay?"
+        text = "The 6 lines would cost $180 a month with AutoPay [1]."
+        self.assertEqual(ans_mod._complete_price_answer(q, text), text)
+
     def test_checks(self):
         self.assertTrue(has_number("It's $1,199.99 retail", 1199.99))
         self.assertFalse(has_number("$33.33 a month", 33.34))

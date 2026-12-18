@@ -34,6 +34,18 @@ Rules:
 8. Only if no source answers the question, reply with exactly "{NO_ANSWER}" and suggest checking the carrier's own site. Never add that sentence to an answer that uses the sources."""
 
 
+# Milestone 7: extra rules that only apply when the price calculator is one of the sources.
+# Keeping these out of the main prompt means lookup/terms answers are not re-tuned for price questions.
+PRICE_RULES = """PRICE ANSWER RULES (source [1] is the price calculator):
+- End your answer with [1] after the last sentence, even a one-line answer, like "... costs $160 a month [1]".
+- Match the AutoPay condition in the question exactly: "without AutoPay" means the no-AutoPay price, and "with AutoPay" means the AutoPay price. If the source shows both, give the one asked for.
+- When you give a per-line price for several lines, also give the total for those lines.
+- When the source shows both a yearly and a monthly price for the same thing, give both.
+- When asked how much cheaper or the difference between two prices, give the difference figure the source states, and name both prices it compares.
+- When listing plans, use one bullet per plan with its price and include every plan that matches; don't write "include" unless the list is complete.
+- Say whether taxes and fees are included or extra."""
+
+
 @dataclass
 class Source:
     n: int
@@ -129,7 +141,47 @@ def build_messages(question, hits):
     calc = [i for i, h in enumerate(hits, start=1) if h.id.startswith("pricing::")]
     if calc:  # milestone 7; without the calculator the prompt is exactly milestone 6's
         user += "\n\n" + CALCULATOR_RULE.format(n=calc[0])
+        user += "\n\n" + PRICE_RULES
     return [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user}]
+
+
+def _complete_price_answer(question: str, text: str) -> str:
+    """Add back any calculator figure the model's prose left out.
+
+    A list answer can silently drop one of several plans, and a per-line answer can drop
+    the total. The calculator is the source of truth, so a missing figure is appended in
+    a labelled block instead of being guessed or left out. Totals are always required for
+    a quote or a list; for a comparison between two line counts only the per-line figures
+    are, since that is what the question asks for.
+    """
+    try:
+        from .pricing import _ap_label, _describe, calculate, money, parse_query
+
+        result = calculate(question)
+    except Exception:
+        return text
+    if result is None:
+        return text
+    wanted = set(result.answer_plan_ids)
+    low = text.lower()
+    q_lower = question.lower()
+    per_line_asked = any(w in q_lower for w in ("per line", "a line", "each line"))
+    multi_counts = len(parse_query(question).lines) > 1
+    missing = []
+    for q in result.quotes:
+        if q.plan_id not in wanted:
+            continue
+        need_total = not (result.intent == "line_compare" and multi_counts)
+        bits = []
+        if need_total and money(q.total) not in low:
+            bits.append(f"{money(q.total)} a month")
+        if per_line_asked and q.lines > 1 and money(q.per_line) not in low:
+            bits.append(f"{money(q.per_line)} a line")
+        if bits:
+            missing.append(f"{q.name}: " + " and ".join(bits) + f" — {_ap_label(q)}")
+    if not missing:
+        return text
+    return text.rstrip() + "\n\nCalculator figures not covered above [1]:\n" + "\n".join(f"- {m}" for m in missing)
 
 
 def parse_citations(text, n_sources):
@@ -266,5 +318,7 @@ def answer(question, hits=None, backend=None, model=None, top_k=config.TOP_K,
     start = time.perf_counter()
     text = BACKENDS[backend](build_messages(question, used), model)
     seconds = time.perf_counter() - start
+    if route_kind == "price":
+        text = _complete_price_answer(question, text)
     return Answer(question, text, sources, parse_citations(text, len(sources)), backend, model, seconds,
                   route_kind, route_reason)

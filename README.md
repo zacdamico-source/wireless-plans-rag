@@ -2,7 +2,7 @@
 
 A chat assistant that answers plain-English questions about current US phone plans and phones, with the price, the conditions behind it, and the date it was checked. It is built so that it never quotes a number it can't trace back to a carrier's own page.
 
-> **Status:** early. Milestones 1 to 5 are done: dataset, exploration charts, glossary, 50 test questions, and a Chroma search index with hybrid search (87% retrieval hit rate @5). Milestone 6 is done: a free local model (qwen2.5:7b through Ollama) writes cited, dated answers and gets 19 of 21 lookup, terms and out-of-scope questions right. Milestone 7's price calculator gets all 15 price questions right, and the milestone 8 demo app runs locally; see [Demo app](#demo-app) and [Roadmap](#roadmap).
+> **Status:** early. Milestones 1 to 6 are done: dataset, exploration charts, glossary, 50 test questions, a Chroma search index with hybrid search (87% retrieval hit rate @5), and a free local model (qwen2.5:7b through Ollama) that writes cited, dated answers and gets 19 of 21 lookup, terms and out-of-scope questions right. Milestone 7 is done too: the price calculator + router answers all 15 price questions end to end (15/15 with qwen2.5:7b, against 6/15 for search-only). The milestone 8 demo app runs locally; see [Demo app](#demo-app) and [Roadmap](#roadmap).
 
 ## Why this project
 
@@ -107,12 +107,16 @@ Scores from `python eval/run_eval.py --pricing` (no model or index needed), save
 
 | Run (17 Dec 2026) | Price math right | Dollar figures | Right plans | Router |
 |---|---|---|---|---|
-| Price calculator + router v1 | **15/15** | 15/15 | 15/15 | 42/42 |
+| Price calculator + router v1 (no model) | **15/15** | 15/15 | 15/15 | 42/42 |
+| End-to-end, qwen2.5:7b + router (18 Dec 2026) | **15/15** | 15/15 | 15/15 | — |
+| End-to-end, same model, no router (milestone 6 baseline) | 6/15 | 6/15 | n/a | — |
 | Milestone 5/6 search (best run above) | n/a | n/a | 11/15 | n/a |
 
 "Right" means every expected dollar figure is in the calculator's answer to the cent and it's about the expected plans. The router column checks that every price question uses the calculator and that no lookup, phone, glossary or out-of-scope question is answered from it alone. Search alone found the right plan pages for 11 of the 15 price questions, so a search-only answer could get at most 11 right, and only if the model does the arithmetic correctly.
 
 Caveat: the rules were written while looking at these 15 questions, so 15/15 is a best case. [`tests/test_pricing.py`](tests/test_pricing.py) checks the same rules on new wordings that aren't in the test set. The end-to-end score, with the local model writing the answer, comes from `python eval/run_eval.py --answers --types price_math` against the same command with `--no-router` (milestone 6).
+
+End to end, the local model now gets 15/15 with the router on, with 100% citations, facts and figures; the same command with `--no-router` scores 6/15, because search alone finds the right plan pages for 11 of 15 but the model has to do the arithmetic. The answer step also checks the model's prose against the calculator and appends any plan or total it left out, so a list answer can't silently drop a plan and a per-line answer can't drop the total.
 
 ## Planned architecture
 
@@ -302,7 +306,7 @@ The sidebar says which mode and search it is using. If it says no local model is
 - [x] **4. Test questions.** 50 questions in `eval/questions.jsonl` (15 lookup, 15 price math, 8 comparison, 6 device, 3 glossary, 3 out of scope), with expected answers computed from the CSVs by `eval/build_expected.py`. See [`eval/README.md`](eval/README.md).
 - [x] **5. Index and retrieve.** Chunks embedded into Chroma with rule-based metadata filters; first score 72% hit rate @5, now 87% with hybrid search and per-side comparison search. Runs saved in `eval/results/`. See [Retrieval scores](#retrieval-scores).
 - [x] **6. Answer.** Prompt and local Ollama answer model (qwen2.5:7b), with citations and the as-of date: 19/21 correct, lookup 14/15 and terms 3/3. See [Answer scores](#answer-scores).
-- [ ] **7. Price math.** `pricing.py` and the router: the calculator gets all 15 price-math questions right (see [Price math scores](#price-math-scores)). The box gets ticked once the end-to-end answer run with the local model beats milestone 6 on price accuracy.
+- [x] **7. Price math.** `pricing.py` and the router: the calculator gets all 15 price questions right, and the end-to-end run with qwen2.5:7b gets 15/15, up from 6/15 search-only (see [Price math scores](#price-math-scores)).
 - [ ] **8. Demo.** Streamlit app with filters and sources, hosted publicly. The app runs locally in answer mode and sources-only mode (see [Demo app](#demo-app)); the box gets ticked once a hosted link is up.
 - [ ] **9. Polish and refresh.** Architecture picture, scores table, demo GIF, and one full price refresh logged in the changelog.
 
