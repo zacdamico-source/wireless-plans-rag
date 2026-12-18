@@ -45,6 +45,11 @@ PRICE_RULES = """PRICE ANSWER RULES (source [1] is the price calculator):
 - When listing plans, use one bullet per plan with its price and include every plan that matches; don't write "include" unless the list is complete.
 - Say whether taxes and fees are included or extra."""
 
+COMPARISON_RULES = """COMPARISON RULES:
+- When comparing two or more plans, give each plan's price and the concrete differences the sources state: high-speed hotspot in GB and what happens after it, video quality, international minutes or countries, Picks, and financing where relevant.
+- Give the price difference when the prices differ, and compare the high-speed hotspot GB for each plan explicitly (for example "15 GB vs 8 GB"), not just one plan's allowance.
+- Don't stop at the price difference; the customer is asking what they get for the money."""
+
 
 @dataclass
 class Source:
@@ -135,13 +140,15 @@ CALCULATOR_RULE = ("Source [{n}] is a price calculator that already did the math
                    "as written, and don't add, round or recompute them.")
 
 
-def build_messages(question, hits):
+def build_messages(question, hits, comparison: bool = False):
     blocks = [f"[{i}] {h.text.strip()}" for i, h in enumerate(hits, start=1)]
     user = "Sources:\n\n" + "\n\n".join(blocks) + f"\n\nQuestion: {question.strip()}"
     calc = [i for i, h in enumerate(hits, start=1) if h.id.startswith("pricing::")]
     if calc:  # milestone 7; without the calculator the prompt is exactly milestone 6's
         user += "\n\n" + CALCULATOR_RULE.format(n=calc[0])
         user += "\n\n" + PRICE_RULES
+    if comparison:
+        user += "\n\n" + COMPARISON_RULES
     return [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user}]
 
 
@@ -282,7 +289,8 @@ def default_model(backend):
 # ---------- main entry ----------
 
 def answer(question, hits=None, backend=None, model=None, top_k=config.TOP_K,
-           embedding_model=config.EMBEDDING_MODEL, use_router=None, search=None):
+           embedding_model=config.EMBEDDING_MODEL, use_router=None, search=None,
+           route_override: str = "", comparison: bool = False):
     """Answer one question.
 
     Pass `hits` to reuse a retrieval you already ran, or `search(question) -> hits` to run it
@@ -311,12 +319,14 @@ def answer(question, hits=None, backend=None, model=None, top_k=config.TOP_K,
         used = routed_hits(question, r, run_search, top_k)
     else:
         used = run_search(question)
+    if route_override:
+        route_kind = route_override
     sources = number_sources(used)
     if not used:
         return Answer(question, NO_ANSWER, [], [], backend, model, 0.0, route_kind, route_reason)
 
     start = time.perf_counter()
-    text = BACKENDS[backend](build_messages(question, used), model)
+    text = BACKENDS[backend](build_messages(question, used, comparison=comparison), model)
     seconds = time.perf_counter() - start
     if route_kind == "price":
         text = _complete_price_answer(question, text)

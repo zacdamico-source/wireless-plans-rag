@@ -291,10 +291,13 @@ The sidebar says which mode and search it is using. If it says no local model is
 
 `python eval/check_demo.py` runs all 50 test questions through the same code the page uses (`src/wireless_rag/demo.py`) and checks what a visitor would see; `--search bm25` forces keyword search, as on a hosted copy, and `--answers` also has the local model write and grade every answer. Results go to `eval/results/<date>_demo_<search>.csv`.
 
-| Run (18 Dec 2026, sources only) | Pages without errors | Expected chunks shown | Price tables right | Out of scope with no price shown |
-|---|---|---|---|---|
-| Hybrid (MiniLM index) | 50/50 | 46/47 | 15/15 | 3/3 |
-| Keyword only (no index, as hosted) | 50/50 | 45/47 | 15/15 | 3/3 |
+| Run (18 Dec 2026) | Pages without errors | Expected chunks shown | Price tables right | Out of scope with no price shown | Answers right (`--answers`) |
+|---|---|---|---|---|---|
+| Hybrid (MiniLM index), sources only | 50/50 | 46/47 | 15/15 | 3/3 | — |
+| Keyword only (no index, as hosted), sources only | 50/50 | 45/47 | 15/15 | 3/3 | — |
+| Hybrid, answer mode (qwen2.5:7b) | 50/50 | 47/47 | 15/15 | 3/3 | **46/50** |
+
+The answer-mode row has the local model write and grade every answer. The four misses are L15 (AT&T $5 debit-card vs $10 bank-account discount), C04 and C08 (comparison answers that miss a cited fact), and O02 (the business-plan question is not refused). Every page, source-set, price-table and out-of-scope check passes.
 
 "Expected chunks shown" counts the plans the price calculator priced, which is why comparisons are 8/8 here against 7/8 for search alone. The one hybrid miss is L02 (Verizon Unlimited Welcome); keyword search misses two phone questions (D01, D03) instead. These runs used Chroma's built-in MiniLM, since the cloud machine they ran on couldn't download bge-small; on your Mac the page uses the bge-small index. The answer-mode run (`python eval/check_demo.py --answers`) needs your Mac.
 

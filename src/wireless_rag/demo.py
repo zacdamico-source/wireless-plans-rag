@@ -260,8 +260,9 @@ def run(question: str, settings: Settings | None = None, engine: SearchEngine | 
 
         try:
             result.answer = answer(question, hits=used, backend=answer_backend, model=answer_model,
-                                   use_router=False)  # already routed above, with the sidebar settings
-            result.answer.route, result.answer.route_reason = r.kind, r.reason
+                                       use_router=False, route_override=r.kind,
+                                       comparison=r.kind == "both"
+                                       and sum(1 for h in used if h.id.startswith("plan::")) >= 2)
         except Exception as e:  # noqa: BLE001 - show the problem in the page instead of crashing
             result.answer_error = str(e)
     result.seconds = time.perf_counter() - start
