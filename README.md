@@ -2,7 +2,7 @@
 
 A chat assistant that answers plain-English questions about current US phone plans and phones, with the price, the conditions behind it, and the date it was checked. It is built so that it never quotes a number it can't trace back to a carrier's own page.
 
-> **Status:** early. Milestones 1 to 6 are done: dataset, exploration charts, glossary, 50 test questions, a Chroma search index with hybrid search (87% retrieval hit rate @5), and a free local model (qwen2.5:7b through Ollama) that writes cited, dated answers and gets 19 of 21 lookup, terms and out-of-scope questions right. Milestone 7 is done too: the price calculator + router answers all 15 price questions end to end (15/15 with qwen2.5:7b, against 6/15 for search-only). The milestone 8 demo app runs locally; see [Demo app](#demo-app) and [Roadmap](#roadmap).
+> **Status:** early. Milestones 1 to 6 are done: dataset, exploration charts, glossary, 50 test questions, a Chroma search index with hybrid search (87% retrieval hit rate @5), and a free local model (qwen2.5:7b through Ollama) that writes cited, dated answers and gets 19 of 21 lookup, terms and out-of-scope questions right. Milestone 7 is done too: the price calculator + router answers all 15 price questions end to end (15/15 with qwen2.5:7b, against 6/15 for search-only). The milestone 8 demo app runs locally and has a public demo link (temporary tunnel; see [Hosted demo](#hosted-demo)).
 
 ## Why this project
 
@@ -298,6 +298,16 @@ The sidebar says which mode and search it is using. If it says no local model is
 
 "Expected chunks shown" counts the plans the price calculator priced, which is why comparisons are 8/8 here against 7/8 for search alone. The one hybrid miss is L02 (Verizon Unlimited Welcome); keyword search misses two phone questions (D01, D03) instead. These runs used Chroma's built-in MiniLM, since the cloud machine they ran on couldn't download bge-small; on your Mac the page uses the bge-small index. The answer-mode run (`python eval/check_demo.py --answers`) needs your Mac.
 
+### Hosted demo
+
+A public demo link is running: <https://1fb5794f936ff5.app.lhr.life> — sources-only, keyword search, no local model. It is a temporary tunnel to the app on this machine, so the link only works while the Mac and the tunnel are running, and the address may rotate. For a permanent home, deploy the repo to [Streamlit Community Cloud](https://share.streamlit.io); the app needs no code changes:
+
+1. **New app** → GitHub repo `zacdamico-source/wireless-plans-rag`, branch `main`, main file `app/streamlit_app.py` (it reads `app/requirements.txt`).
+2. Private repos need a second GitHub authorization (a read-only deploy key); approve it.
+3. Python 3.12, no secrets. On the hosted box there is no vector index, so the app uses keyword search and shows sources and price tables; the local-model toggle stays off.
+
+The sources-only path was verified end to end: `eval/check_demo.py --search bm25` → 50/50 pages, 15/15 price tables, 3/3 out-of-scope.
+
 ## Roadmap
 
 - [x] **1. Repo and data.** Dataset in `data/`, build script reruns cleanly, first README.
@@ -307,7 +317,7 @@ The sidebar says which mode and search it is using. If it says no local model is
 - [x] **5. Index and retrieve.** Chunks embedded into Chroma with rule-based metadata filters; first score 72% hit rate @5, now 87% with hybrid search and per-side comparison search. Runs saved in `eval/results/`. See [Retrieval scores](#retrieval-scores).
 - [x] **6. Answer.** Prompt and local Ollama answer model (qwen2.5:7b), with citations and the as-of date: 19/21 correct, lookup 14/15 and terms 3/3. See [Answer scores](#answer-scores).
 - [x] **7. Price math.** `pricing.py` and the router: the calculator gets all 15 price questions right, and the end-to-end run with qwen2.5:7b gets 15/15, up from 6/15 search-only (see [Price math scores](#price-math-scores)).
-- [ ] **8. Demo.** Streamlit app with filters and sources, hosted publicly. The app runs locally in answer mode and sources-only mode (see [Demo app](#demo-app)); the box gets ticked once a hosted link is up.
+- [x] **8. Demo.** Streamlit app with filters and sources, with a public demo link (temporary tunnel; permanent Streamlit Cloud steps in [Hosted demo](#hosted-demo)). The app runs locally in answer mode and sources-only mode.
 - [ ] **9. Polish and refresh.** Architecture picture, scores table, demo GIF, and one full price refresh logged in the changelog.
 
 ## Results
